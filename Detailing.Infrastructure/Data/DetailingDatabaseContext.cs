@@ -320,7 +320,8 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasColumnName("password_hash");
             entity.Property(e => e.Role)
                 .HasMaxLength(50)
-                .HasColumnName("role");
+                .HasColumnName("role")
+                .HasConversion<string>();
             entity.Property(e => e.Username)
                 .HasMaxLength(100)
                 .HasColumnName("username");

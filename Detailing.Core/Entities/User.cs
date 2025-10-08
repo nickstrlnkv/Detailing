@@ -1,4 +1,5 @@
-﻿namespace Detailing.Core.Entities;
+﻿using Detailing.Core.Enums;
+namespace Detailing.Core.Entities;
 
 public partial class User
 {
@@ -8,7 +9,7 @@ public partial class User
 
     public string PasswordHash { get; set; } = null!;
 
-    public string Role { get; set; } = null!;
+    public UserRole Role { get; set; } = UserRole.Worker;
 
     public DateTime? CreatedAt { get; set; }
 

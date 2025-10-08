@@ -10,8 +10,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.csproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Api/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Program.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Detailing.Api/appsettings.json" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/appsettings.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.sln" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.sln" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Core/Entities/User.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Entities/User.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Class1.cs" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -36,11 +40,15 @@
     "accountId": "0c05c9bc-2bb4-4d78-9fbf-dad0cab3f1ec"
   }
 }]]></component>
+  <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="ProjectColorInfo"><![CDATA[{
   "customColor": "",
   "associatedIndex": 0
 }]]></component>
   <component name="ProjectId" id="33msCuuHGun2tmIyoKa6FU8VECB" />
+  <component name="ProjectLevelVcsManager">
+    <ConfirmationsSetting value="1" id="Add" />
+  </component>
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
@@ -114,13 +122,14 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1759933458826</updated>
-      <workItem from="1759933460225" duration="1586000" />
+      <workItem from="1759933460225" duration="6197000" />
     </task>
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
   </component>
+  <component name="UnityCheckinConfiguration" checkUnsavedScenes="true" />
   <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
@@ -130,13 +139,13 @@
       <breakpoints>
         <line-breakpoint enabled="true" type="DotNet Breakpoints">
           <url>file://$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs</url>
-          <line>85</line>
+          <line>84</line>
           <properties documentPath="C:\Users\nstre\source\repos\Detailing\Detailing.Infrastructure\Data\DetailingDatabaseContext.cs" containingFunctionPresentation="Lambda expression inside Method 'OnModelCreating'">
             <startOffsets>
-              <option value="3012" />
+              <option value="2934" />
             </startOffsets>
             <endOffsets>
-              <option value="3013" />
+              <option value="2935" />
             </endOffsets>
           </properties>
           <option name="timeStamp" value="1" />
