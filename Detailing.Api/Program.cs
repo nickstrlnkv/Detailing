@@ -1,5 +1,6 @@
-using Detailing.Core.Entities;
+using System.Text;
 using Detailing.Infrastructure.Data;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Detailing.Api;
 
@@ -11,10 +12,31 @@ public class Program
 
         // Add services to the container.
 
+        builder.Services.AddDbContext<DetailingDatabaseContext>();
         builder.Services.AddControllers();
+
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
+
+        // JWT Auth
+        builder.Services.AddAuthentication("Bearer")
+            .AddJwtBearer(options =>
+            {
+                var jwt = builder.Configuration.GetSection("Jwt");
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = jwt["Issuer"],
+                    ValidAudience = jwt["Audience"],
+                    IssuerSigningKey = new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(jwt["Key"]!)
+                    )
+                };
+            });
 
         var app = builder.Build();
 
@@ -27,19 +49,8 @@ public class Program
 
         app.UseHttpsRedirection();
 
+        app.UseAuthentication();
         app.UseAuthorization();
-
-
-
-
-        using (var context = new DetailingDatabaseContext())
-        {
-            List<User> users = context.Users.ToList();
-            foreach (var user in users)
-            {
-                Console.WriteLine(user.Username);
-            }
-        }
 
 
         app.MapControllers();
