@@ -1,3 +1,6 @@
+using Detailing.Core.Entities;
+using Detailing.Infrastructure.Data;
+
 namespace Detailing.Api;
 
 public class Program
@@ -25,6 +28,18 @@ public class Program
         app.UseHttpsRedirection();
 
         app.UseAuthorization();
+
+
+
+
+        using (var context = new DetailingDatabaseContext())
+        {
+            List<User> users = context.Users.ToList();
+            foreach (var user in users)
+            {
+                Console.WriteLine(user.Username);
+            }
+        }
 
 
         app.MapControllers();

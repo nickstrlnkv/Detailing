@@ -1,0 +1,24 @@
+﻿namespace Detailing.Core.Entities;
+
+public partial class Order
+{
+    public int Id { get; set; }
+
+    public int ClientId { get; set; }
+
+    public DateTime? OrderDate { get; set; }
+
+    public decimal? TotalAmount { get; set; }
+
+    public decimal? TotalCost { get; set; }
+
+    public decimal? Profit { get; set; }
+
+    public virtual Client Client { get; set; } = null!;
+
+    public virtual ICollection<OrderInventoryUsage> Orderinventoryusages { get; set; } = new List<OrderInventoryUsage>();
+
+    public virtual ICollection<OrderService> Orderservices { get; set; } = new List<OrderService>();
+
+    public virtual ICollection<OrderWorker> Orderworkers { get; set; } = new List<OrderWorker>();
+}
