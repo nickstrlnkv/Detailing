@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Detailing.Core.Entities;
 using Microsoft.Extensions.Configuration;
-namespace Detailing.Infrastructure.Data;
+namespace Detailing.Core.Data;
 
 public partial class DetailingDatabaseContext : DbContext
 {

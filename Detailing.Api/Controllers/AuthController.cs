@@ -5,7 +5,7 @@ using System.Security.Claims;
 using System.Text;
 using Detailing.Core.DTOs.Auth;
 using Detailing.Core.Entities;
-using Detailing.Infrastructure.Data;
+using Detailing.Core.Data;
 using BCrypt.Net;
 using Detailing.Core.Enums;
 

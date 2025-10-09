@@ -10,12 +10,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.csproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.Detailing/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.Detailing/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Api/Controllers/AuthController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Controllers/AuthController.cs" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/Detailing.Api/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Program.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Api/appsettings.json" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/appsettings.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Core/Entities/User.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Entities/User.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Class1.cs" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Core/Detailing.Core.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Detailing.Core.csproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Data/DetailingDatabaseContext.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Detailing.Infrastructure.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Infrastructure/Detailing.Infrastructure.csproj" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -24,6 +24,9 @@
   </component>
   <component name="DpaMonitoringSettings">
     <option name="firstShow" value="false" />
+  </component>
+  <component name="EditorConfigPreviewManager">
+    <editorConfig file="$PROJECT_DIR$/.editorconfig" previewFile="$PROJECT_DIR$/Detailing.Api/Program.cs" />
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -39,6 +42,10 @@
     "url": "git@github.com:nickstrlnkv/Detailing.git",
     "accountId": "0c05c9bc-2bb4-4d78-9fbf-dad0cab3f1ec"
   }
+}]]></component>
+  <component name="KubernetesApiPersistence"><![CDATA[{}]]></component>
+  <component name="KubernetesApiProvider"><![CDATA[{
+  "isMigrated": true
 }]]></component>
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
   <component name="ProjectColorInfo"><![CDATA[{
@@ -63,8 +70,13 @@
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
     "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "preferences.general",
+    "settings.editor.selected.configurable": "database.data.views.appearance",
     "vue.rearranger.settings.migration": "true"
+  },
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "postgresql"
+    ]
   }
 }]]></component>
   <component name="RunManager" selected=".NET Launch Settings Profile.Detailing.Api: https">
@@ -122,7 +134,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1759933458826</updated>
-      <workItem from="1759933460225" duration="6197000" />
+      <workItem from="1759933460225" duration="14622000" />
     </task>
     <servers />
   </component>
@@ -138,14 +150,14 @@
     <breakpoint-manager>
       <breakpoints>
         <line-breakpoint enabled="true" type="DotNet Breakpoints">
-          <url>file://$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs</url>
+          <url>file://$PROJECT_DIR$/Detailing.Core/Data/DetailingDatabaseContext.cs</url>
           <line>84</line>
           <properties documentPath="C:\Users\nstre\source\repos\Detailing\Detailing.Infrastructure\Data\DetailingDatabaseContext.cs" containingFunctionPresentation="Lambda expression inside Method 'OnModelCreating'">
             <startOffsets>
-              <option value="2934" />
+              <option value="2924" />
             </startOffsets>
             <endOffsets>
-              <option value="2935" />
+              <option value="2925" />
             </endOffsets>
           </properties>
           <option name="timeStamp" value="1" />
