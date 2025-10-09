@@ -15,8 +15,8 @@ public class Program
         // Add services to the container.
 
         builder.Services.AddDbContext<DetailingDatabaseContext>();
-        // NOT TESTED.
         builder.Services.AddScoped<IServiceService, ServiceService>();
+        builder.Services.AddScoped<InventoryService>();
         builder.Services.AddControllers();
 
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle

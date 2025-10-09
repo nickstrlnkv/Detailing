@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Detailing.Core.Entities;
+using Detailing.Core.Enums;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Microsoft.Extensions.Configuration;
 namespace Detailing.Core.Data;
 
@@ -88,6 +90,7 @@ public partial class DetailingDatabaseContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("inventory_items_pkey");
 
+            var unitConverter = new EnumToStringConverter<UnitType>();
             entity.ToTable("inventory_items");
 
             entity.Property(e => e.Id).HasColumnName("id");
@@ -108,6 +111,7 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasColumnName("quantity");
             entity.Property(e => e.Unit)
                 .HasMaxLength(50)
+                .HasConversion(unitConverter)
                 .HasColumnName("unit");
         });
 

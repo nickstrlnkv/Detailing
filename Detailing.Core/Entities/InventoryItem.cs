@@ -1,4 +1,6 @@
-﻿namespace Detailing.Core.Entities;
+﻿using Detailing.Core.Enums;
+
+namespace Detailing.Core.Entities;
 
 public partial class InventoryItem
 {
@@ -8,9 +10,9 @@ public partial class InventoryItem
 
     public decimal? Quantity { get; set; }
 
-    public string? Unit { get; set; }
+    public UnitType Unit { get; set; }
 
-    public decimal? CostPrice { get; set; }
+    public decimal CostPrice { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 
