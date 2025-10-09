@@ -1,4 +1,5 @@
-﻿namespace Detailing.Core.Entities;
+﻿using Detailing.Core.Enums;
+namespace Detailing.Core.Entities;
 
 public partial class Order
 {
@@ -15,6 +16,8 @@ public partial class Order
     public decimal? Profit { get; set; }
 
     public virtual Client Client { get; set; } = null!;
+
+    public OrderStatus Status { get; set; } = OrderStatus.Created;
 
     public virtual ICollection<OrderInventoryUsage> Orderinventoryusages { get; set; } = new List<OrderInventoryUsage>();
 

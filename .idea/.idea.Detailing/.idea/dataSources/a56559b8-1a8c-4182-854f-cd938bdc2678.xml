@@ -11,9 +11,9 @@
 4||10|c|G
 4||10|C|G
 4||10|T|G</Grants>
-      <IntrospectionStateNumber>862</IntrospectionStateNumber>
+      <IntrospectionStateNumber>876</IntrospectionStateNumber>
       <ServerVersion>17.2</ServerVersion>
-      <StartupTime>1759755062</StartupTime>
+      <StartupTime>1759981305</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -812,7 +812,7 @@ false Zulu
 14650||10|C|G
 14650||-9223372036854775808|U|G
 14650||10|U|G</Grants>
-      <IntrospectionStateNumber>862</IntrospectionStateNumber>
+      <IntrospectionStateNumber>876</IntrospectionStateNumber>
       <ObjectId>24824</ObjectId>
       <OwnerName>postgres</OwnerName>
     </database>
@@ -4243,8 +4243,8 @@ false Zulu
     <schema id="267" parent="3" name="public">
       <Comment>standard public schema</Comment>
       <Current>1</Current>
-      <IntrospectionStateNumber>862</IntrospectionStateNumber>
-      <LastIntrospectionLocalTimestamp>2025-10-08.19:33:09</LastIntrospectionLocalTimestamp>
+      <IntrospectionStateNumber>876</IntrospectionStateNumber>
+      <LastIntrospectionLocalTimestamp>2025-10-09.07:12:11</LastIntrospectionLocalTimestamp>
       <ObjectId>2200</ObjectId>
       <StateNumber>532</StateNumber>
       <OwnerName>pg_database_owner</OwnerName>
@@ -4333,7 +4333,7 @@ false Zulu
     </table>
     <table id="279" parent="267" name="orders">
       <ObjectId>24866</ObjectId>
-      <StateNumber>849</StateNumber>
+      <StateNumber>875</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>postgres</OwnerName>
     </table>
@@ -4600,7 +4600,13 @@ false Zulu
       <StateNumber>849</StateNumber>
       <UnderlyingIndexId>24925</UnderlyingIndexId>
     </key>
-    <column id="318" parent="279" name="id">
+    <check id="318" parent="279" name="orders_status_check">
+      <ColNames>status</ColNames>
+      <ObjectId>33017</ObjectId>
+      <Predicate>(status)::text = ANY ((ARRAY[&apos;Created&apos;::character varying, &apos;InGarage&apos;::character varying, &apos;InProgress&apos;::character varying, &apos;Done&apos;::character varying, &apos;Taken&apos;::character varying])::text[])</Predicate>
+      <StateNumber>875</StateNumber>
+    </check>
+    <column id="319" parent="279" name="id">
       <DefaultExpression>nextval(&apos;orders_id_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -4609,35 +4615,35 @@ false Zulu
       <SequenceId>24865</SequenceId>
       <TypeId>23</TypeId>
     </column>
-    <column id="319" parent="279" name="client_id">
+    <column id="320" parent="279" name="client_id">
       <NotNull>1</NotNull>
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="320" parent="279" name="order_date">
+    <column id="321" parent="279" name="order_date">
       <DefaultExpression>now()</DefaultExpression>
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>timestamp|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
-    <column id="321" parent="279" name="total_amount">
+    <column id="322" parent="279" name="total_amount">
       <DefaultExpression>0</DefaultExpression>
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric(12,2 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <column id="322" parent="279" name="total_cost">
+    <column id="323" parent="279" name="total_cost">
       <DefaultExpression>0</DefaultExpression>
       <Position>5</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric(12,2 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <column id="323" parent="279" name="profit">
+    <column id="324" parent="279" name="profit">
       <DefaultExpression>(total_amount - total_cost)</DefaultExpression>
       <IdentityKind>always</IdentityKind>
       <Position>6</Position>
@@ -4645,7 +4651,14 @@ false Zulu
       <StoredType>numeric(12,2 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <foreign-key id="324" parent="279" name="orders_client_id_fkey">
+    <column id="325" parent="279" name="status">
+      <DefaultExpression>&apos;Created&apos;::character varying</DefaultExpression>
+      <Position>7</Position>
+      <StateNumber>875</StateNumber>
+      <StoredType>varchar(50)|0s</StoredType>
+      <TypeId>1043</TypeId>
+    </column>
+    <foreign-key id="326" parent="279" name="orders_client_id_fkey">
       <ColNames>client_id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24876</ObjectId>
@@ -4654,7 +4667,7 @@ false Zulu
       <RefKeyColPositions>1</RefKeyColPositions>
       <RefTableId>24837</RefTableId>
     </foreign-key>
-    <index id="325" parent="279" name="orders_pkey">
+    <index id="327" parent="279" name="orders_pkey">
       <ColNames>id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24874</ObjectId>
@@ -4663,32 +4676,32 @@ false Zulu
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="326" parent="279" name="idx_orders_client_id">
+    <index id="328" parent="279" name="idx_orders_client_id">
       <ColNames>client_id</ColNames>
       <ObjectId>24937</ObjectId>
       <StateNumber>849</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="327" parent="279" name="idx_orders_order_date">
+    <index id="329" parent="279" name="idx_orders_order_date">
       <ColNames>order_date</ColNames>
       <ObjectId>24938</ObjectId>
       <StateNumber>849</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <key id="328" parent="279" name="orders_pkey">
+    <key id="330" parent="279" name="orders_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24875</ObjectId>
       <Primary>1</Primary>
       <StateNumber>849</StateNumber>
       <UnderlyingIndexId>24874</UnderlyingIndexId>
     </key>
-    <check id="329" parent="280" name="orderservices_custom_price_check">
+    <check id="331" parent="280" name="orderservices_custom_price_check">
       <ColNames>custom_price</ColNames>
       <ObjectId>24886</ObjectId>
       <Predicate>custom_price &gt;= (0)::numeric</Predicate>
       <StateNumber>849</StateNumber>
     </check>
-    <column id="330" parent="280" name="id">
+    <column id="332" parent="280" name="id">
       <DefaultExpression>nextval(&apos;orderservices_id_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -4697,28 +4710,28 @@ false Zulu
       <SequenceId>24881</SequenceId>
       <TypeId>23</TypeId>
     </column>
-    <column id="331" parent="280" name="order_id">
+    <column id="333" parent="280" name="order_id">
       <NotNull>1</NotNull>
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="332" parent="280" name="service_id">
+    <column id="334" parent="280" name="service_id">
       <NotNull>1</NotNull>
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="333" parent="280" name="custom_price">
+    <column id="335" parent="280" name="custom_price">
       <NotNull>1</NotNull>
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric(10,2 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <foreign-key id="334" parent="280" name="orderservices_order_id_fkey">
+    <foreign-key id="336" parent="280" name="orderservices_order_id_fkey">
       <ColNames>order_id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24889</ObjectId>
@@ -4727,7 +4740,7 @@ false Zulu
       <RefKeyColPositions>1</RefKeyColPositions>
       <RefTableId>24866</RefTableId>
     </foreign-key>
-    <foreign-key id="335" parent="280" name="orderservices_service_id_fkey">
+    <foreign-key id="337" parent="280" name="orderservices_service_id_fkey">
       <ColNames>service_id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24894</ObjectId>
@@ -4735,7 +4748,7 @@ false Zulu
       <RefKeyColPositions>1</RefKeyColPositions>
       <RefTableId>24845</RefTableId>
     </foreign-key>
-    <index id="336" parent="280" name="orderservices_pkey">
+    <index id="338" parent="280" name="orderservices_pkey">
       <ColNames>id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24887</ObjectId>
@@ -4744,32 +4757,32 @@ false Zulu
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="337" parent="280" name="idx_orderservices_order_id">
+    <index id="339" parent="280" name="idx_orderservices_order_id">
       <ColNames>order_id</ColNames>
       <ObjectId>24939</ObjectId>
       <StateNumber>849</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <key id="338" parent="280" name="orderservices_pkey">
+    <key id="340" parent="280" name="orderservices_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24888</ObjectId>
       <Primary>1</Primary>
       <StateNumber>849</StateNumber>
       <UnderlyingIndexId>24887</UnderlyingIndexId>
     </key>
-    <check id="339" parent="281" name="orderworkers_commission_percent_check">
+    <check id="341" parent="281" name="orderworkers_commission_percent_check">
       <ColNames>commission_percent</ColNames>
       <ObjectId>24905</ObjectId>
       <Predicate>(commission_percent &gt;= (0)::numeric) AND (commission_percent &lt;= (100)::numeric)</Predicate>
       <StateNumber>849</StateNumber>
     </check>
-    <check id="340" parent="281" name="orderworkers_earned_amount_check">
+    <check id="342" parent="281" name="orderworkers_earned_amount_check">
       <ColNames>earned_amount</ColNames>
       <ObjectId>24906</ObjectId>
       <Predicate>earned_amount &gt;= (0)::numeric</Predicate>
       <StateNumber>849</StateNumber>
     </check>
-    <column id="341" parent="281" name="id">
+    <column id="343" parent="281" name="id">
       <DefaultExpression>nextval(&apos;orderworkers_id_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -4778,34 +4791,34 @@ false Zulu
       <SequenceId>24899</SequenceId>
       <TypeId>23</TypeId>
     </column>
-    <column id="342" parent="281" name="order_id">
+    <column id="344" parent="281" name="order_id">
       <NotNull>1</NotNull>
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="343" parent="281" name="user_id">
+    <column id="345" parent="281" name="user_id">
       <NotNull>1</NotNull>
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="344" parent="281" name="commission_percent">
+    <column id="346" parent="281" name="commission_percent">
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric(5,2 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <column id="345" parent="281" name="earned_amount">
+    <column id="347" parent="281" name="earned_amount">
       <DefaultExpression>0</DefaultExpression>
       <Position>5</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric(10,2 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <foreign-key id="346" parent="281" name="orderworkers_order_id_fkey">
+    <foreign-key id="348" parent="281" name="orderworkers_order_id_fkey">
       <ColNames>order_id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24909</ObjectId>
@@ -4814,7 +4827,7 @@ false Zulu
       <RefKeyColPositions>1</RefKeyColPositions>
       <RefTableId>24866</RefTableId>
     </foreign-key>
-    <foreign-key id="347" parent="281" name="orderworkers_user_id_fkey">
+    <foreign-key id="349" parent="281" name="orderworkers_user_id_fkey">
       <ColNames>user_id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24914</ObjectId>
@@ -4822,7 +4835,7 @@ false Zulu
       <RefKeyColPositions>1</RefKeyColPositions>
       <RefTableId>24826</RefTableId>
     </foreign-key>
-    <index id="348" parent="281" name="orderworkers_pkey">
+    <index id="350" parent="281" name="orderworkers_pkey">
       <ColNames>id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24907</ObjectId>
@@ -4831,26 +4844,26 @@ false Zulu
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="349" parent="281" name="idx_orderworkers_order_id">
+    <index id="351" parent="281" name="idx_orderworkers_order_id">
       <ColNames>order_id</ColNames>
       <ObjectId>24940</ObjectId>
       <StateNumber>849</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <key id="350" parent="281" name="orderworkers_pkey">
+    <key id="352" parent="281" name="orderworkers_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24908</ObjectId>
       <Primary>1</Primary>
       <StateNumber>849</StateNumber>
       <UnderlyingIndexId>24907</UnderlyingIndexId>
     </key>
-    <check id="351" parent="282" name="services_base_price_check">
+    <check id="353" parent="282" name="services_base_price_check">
       <ColNames>base_price</ColNames>
       <ObjectId>24850</ObjectId>
       <Predicate>base_price &gt;= (0)::numeric</Predicate>
       <StateNumber>849</StateNumber>
     </check>
-    <column id="352" parent="282" name="id">
+    <column id="354" parent="282" name="id">
       <DefaultExpression>nextval(&apos;services_id_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -4859,28 +4872,28 @@ false Zulu
       <SequenceId>24844</SequenceId>
       <TypeId>23</TypeId>
     </column>
-    <column id="353" parent="282" name="name">
+    <column id="355" parent="282" name="name">
       <NotNull>1</NotNull>
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(150)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="354" parent="282" name="base_price">
+    <column id="356" parent="282" name="base_price">
       <NotNull>1</NotNull>
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric(10,2 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <column id="355" parent="282" name="created_at">
+    <column id="357" parent="282" name="created_at">
       <DefaultExpression>now()</DefaultExpression>
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>timestamp|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
-    <index id="356" parent="282" name="services_pkey">
+    <index id="358" parent="282" name="services_pkey">
       <ColNames>id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24851</ObjectId>
@@ -4889,20 +4902,20 @@ false Zulu
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <key id="357" parent="282" name="services_pkey">
+    <key id="359" parent="282" name="services_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24852</ObjectId>
       <Primary>1</Primary>
       <StateNumber>849</StateNumber>
       <UnderlyingIndexId>24851</UnderlyingIndexId>
     </key>
-    <check id="358" parent="283" name="users_role_check">
+    <check id="360" parent="283" name="users_role_check">
       <ColNames>role</ColNames>
       <ObjectId>24960</ObjectId>
       <Predicate>(role)::text = ANY ((ARRAY[&apos;Owner&apos;::character varying, &apos;Admin&apos;::character varying, &apos;Accountant&apos;::character varying, &apos;Worker&apos;::character varying])::text[])</Predicate>
       <StateNumber>855</StateNumber>
     </check>
-    <column id="359" parent="283" name="id">
+    <column id="361" parent="283" name="id">
       <DefaultExpression>nextval(&apos;users_id_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -4911,35 +4924,35 @@ false Zulu
       <SequenceId>24825</SequenceId>
       <TypeId>23</TypeId>
     </column>
-    <column id="360" parent="283" name="username">
+    <column id="362" parent="283" name="username">
       <NotNull>1</NotNull>
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(100)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="361" parent="283" name="password_hash">
+    <column id="363" parent="283" name="password_hash">
       <NotNull>1</NotNull>
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(255)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="362" parent="283" name="role">
+    <column id="364" parent="283" name="role">
       <NotNull>1</NotNull>
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(50)|0s</StoredType>
       <TypeId>1043</TypeId>
     </column>
-    <column id="363" parent="283" name="created_at">
+    <column id="365" parent="283" name="created_at">
       <DefaultExpression>now()</DefaultExpression>
       <Position>5</Position>
       <StateNumber>849</StateNumber>
       <StoredType>timestamp|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
-    <index id="364" parent="283" name="users_pkey">
+    <index id="366" parent="283" name="users_pkey">
       <ColNames>id</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24832</ObjectId>
@@ -4948,7 +4961,7 @@ false Zulu
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="365" parent="283" name="users_username_key">
+    <index id="367" parent="283" name="users_username_key">
       <ColNames>username</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24834</ObjectId>
@@ -4959,110 +4972,110 @@ false Zulu
       <CollationIds>100</CollationIds>
       <CollationParentNames>pg_catalog</CollationParentNames>
     </index>
-    <key id="366" parent="283" name="users_pkey">
+    <key id="368" parent="283" name="users_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24833</ObjectId>
       <Primary>1</Primary>
       <StateNumber>849</StateNumber>
       <UnderlyingIndexId>24832</UnderlyingIndexId>
     </key>
-    <key id="367" parent="283" name="users_username_key">
+    <key id="369" parent="283" name="users_username_key">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>24835</ObjectId>
       <StateNumber>849</StateNumber>
       <UnderlyingIndexId>24834</UnderlyingIndexId>
     </key>
-    <column id="368" parent="284" name="month">
+    <column id="370" parent="284" name="month">
       <Position>1</Position>
       <StateNumber>849</StateNumber>
       <StoredType>date|0s</StoredType>
     </column>
-    <column id="369" parent="284" name="inventory_item_id">
+    <column id="371" parent="284" name="inventory_item_id">
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
     </column>
-    <column id="370" parent="284" name="inventory_item_name">
+    <column id="372" parent="284" name="inventory_item_name">
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(150)|0s</StoredType>
     </column>
-    <column id="371" parent="284" name="total_used">
+    <column id="373" parent="284" name="total_used">
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric|0s</StoredType>
     </column>
-    <column id="372" parent="285" name="month">
+    <column id="374" parent="285" name="month">
       <Position>1</Position>
       <StateNumber>849</StateNumber>
       <StoredType>date|0s</StoredType>
     </column>
-    <column id="373" parent="285" name="total_orders">
+    <column id="375" parent="285" name="total_orders">
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>bigint|0s</StoredType>
     </column>
-    <column id="374" parent="285" name="unique_clients">
+    <column id="376" parent="285" name="unique_clients">
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>bigint|0s</StoredType>
     </column>
-    <column id="375" parent="285" name="total_revenue">
+    <column id="377" parent="285" name="total_revenue">
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric|0s</StoredType>
     </column>
-    <column id="376" parent="285" name="total_cost">
+    <column id="378" parent="285" name="total_cost">
       <Position>5</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric|0s</StoredType>
     </column>
-    <column id="377" parent="285" name="total_profit">
+    <column id="379" parent="285" name="total_profit">
       <Position>6</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric|0s</StoredType>
     </column>
-    <column id="378" parent="286" name="service_id">
+    <column id="380" parent="286" name="service_id">
       <Position>1</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
     </column>
-    <column id="379" parent="286" name="service_name">
+    <column id="381" parent="286" name="service_name">
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(150)|0s</StoredType>
     </column>
-    <column id="380" parent="286" name="times_used">
+    <column id="382" parent="286" name="times_used">
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>bigint|0s</StoredType>
     </column>
-    <column id="381" parent="286" name="total_revenue">
+    <column id="383" parent="286" name="total_revenue">
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric|0s</StoredType>
     </column>
-    <column id="382" parent="287" name="user_id">
+    <column id="384" parent="287" name="user_id">
       <Position>1</Position>
       <StateNumber>849</StateNumber>
       <StoredType>integer|0s</StoredType>
     </column>
-    <column id="383" parent="287" name="username">
+    <column id="385" parent="287" name="username">
       <Position>2</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(100)|0s</StoredType>
     </column>
-    <column id="384" parent="287" name="role">
+    <column id="386" parent="287" name="role">
       <Position>3</Position>
       <StateNumber>849</StateNumber>
       <StoredType>varchar(50)|0s</StoredType>
     </column>
-    <column id="385" parent="287" name="orders_completed">
+    <column id="387" parent="287" name="orders_completed">
       <Position>4</Position>
       <StateNumber>849</StateNumber>
       <StoredType>bigint|0s</StoredType>
     </column>
-    <column id="386" parent="287" name="total_earned">
+    <column id="388" parent="287" name="total_earned">
       <Position>5</Position>
       <StateNumber>849</StateNumber>
       <StoredType>numeric|0s</StoredType>

@@ -10,12 +10,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/.idea.Detailing/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.Detailing/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Api/Controllers/AuthController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Controllers/AuthController.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Api/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Program.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Core/Detailing.Core.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Detailing.Core.csproj" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Data/DetailingDatabaseContext.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Data/DetailingDatabaseContext.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Infrastructure/Detailing.Infrastructure.csproj" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Infrastructure/Detailing.Infrastructure.csproj" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.Detailing/.idea/dataSources/a56559b8-1a8c-4182-854f-cd938bdc2678.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.Detailing/.idea/dataSources/a56559b8-1a8c-4182-854f-cd938bdc2678.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Core/Entities/Order.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Entities/Order.cs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -31,27 +27,27 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
-  "lastFilter": {
-    "state": "OPEN",
-    "assignee": "nickstrlnkv"
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;nickstrlnkv&quot;
   }
-}]]></component>
-  <component name="GithubPullRequestsUISettings"><![CDATA[{
-  "selectedUrlAndAccountId": {
-    "url": "git@github.com:nickstrlnkv/Detailing.git",
-    "accountId": "0c05c9bc-2bb4-4d78-9fbf-dad0cab3f1ec"
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;git@github.com:nickstrlnkv/Detailing.git&quot;,
+    &quot;accountId&quot;: &quot;0c05c9bc-2bb4-4d78-9fbf-dad0cab3f1ec&quot;
   }
-}]]></component>
-  <component name="KubernetesApiPersistence"><![CDATA[{}]]></component>
-  <component name="KubernetesApiProvider"><![CDATA[{
-  "isMigrated": true
-}]]></component>
+}</component>
+  <component name="KubernetesApiPersistence">{}</component>
+  <component name="KubernetesApiProvider">{
+  &quot;isMigrated&quot;: true
+}</component>
   <component name="MetaFilesCheckinStateConfiguration" checkMetaFiles="true" />
-  <component name="ProjectColorInfo"><![CDATA[{
-  "customColor": "",
-  "associatedIndex": 0
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 0
+}</component>
   <component name="ProjectId" id="33msCuuHGun2tmIyoKa6FU8VECB" />
   <component name="ProjectLevelVcsManager">
     <ConfirmationsSetting value="1" id="Add" />
@@ -64,6 +60,7 @@
   "keyToString": {
     ".NET Launch Settings Profile.Detailing.Api: https.executor": "Run",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
     "git-widget-placeholder": "main",
     "ignore.virus.scanning.warn.message": "true",
     "node.js.detected.package.tslint": "true",
@@ -135,6 +132,7 @@
       <option name="presentableId" value="Default" />
       <updated>1759933458826</updated>
       <workItem from="1759933460225" duration="14622000" />
+      <workItem from="1759981490255" duration="9206000" />
     </task>
     <servers />
   </component>
@@ -145,24 +143,5 @@
   <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
-  </component>
-  <component name="XDebuggerManager">
-    <breakpoint-manager>
-      <breakpoints>
-        <line-breakpoint enabled="true" type="DotNet Breakpoints">
-          <url>file://$PROJECT_DIR$/Detailing.Core/Data/DetailingDatabaseContext.cs</url>
-          <line>84</line>
-          <properties documentPath="C:\Users\nstre\source\repos\Detailing\Detailing.Infrastructure\Data\DetailingDatabaseContext.cs" containingFunctionPresentation="Lambda expression inside Method 'OnModelCreating'">
-            <startOffsets>
-              <option value="2924" />
-            </startOffsets>
-            <endOffsets>
-              <option value="2925" />
-            </endOffsets>
-          </properties>
-          <option name="timeStamp" value="1" />
-        </line-breakpoint>
-      </breakpoints>
-    </breakpoint-manager>
   </component>
 </project>
