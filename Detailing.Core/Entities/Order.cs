@@ -1,4 +1,5 @@
-﻿using Detailing.Core.Enums;
+﻿using System.ComponentModel.DataAnnotations.Schema;
+using Detailing.Core.Enums;
 namespace Detailing.Core.Entities;
 
 public partial class Order
@@ -17,6 +18,7 @@ public partial class Order
 
     public virtual Client Client { get; set; } = null!;
 
+    [Column("status")]
     public OrderStatus Status { get; set; } = OrderStatus.Created;
 
     public virtual ICollection<OrderInventoryUsage> Orderinventoryusages { get; set; } = new List<OrderInventoryUsage>();

@@ -1,0 +1,55 @@
+﻿using Detailing.Core.DTOs;
+using Detailing.Core.DTOs.Order;
+using Detailing.Core.Entities;
+using Detailing.Core.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+namespace Detailing.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class OrderController : ControllerBase
+{
+    private readonly IOrderService _service;
+
+    public OrderController(IOrderService service)
+    {
+        _service = service;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var orders = await _service.GetAllAsync();
+        return Ok(orders);
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var order = await _service.GetByIdAsync(id);
+        if (order == null)
+            return NotFound();
+
+        return Ok(order);
+
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateOrderDto dto)
+    {
+        var newOrder = await _service.CreateAsync(dto);
+        return CreatedAtAction(nameof(GetById), new { id = newOrder.Id }, newOrder);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(int id, UpdateOrderDto dto)
+    {
+        var updated = await _service.UpdateAsync(id, dto);
+        if (!updated)
+            return NotFound();
+
+        return NoContent();
+    }
+
+
+}
