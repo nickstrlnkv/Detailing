@@ -18,6 +18,8 @@ public class Program
         builder.Services.AddScoped<IServiceService, ServiceService>();
         builder.Services.AddScoped<InventoryService>();
         builder.Services.AddScoped<IOrderService, OrderService>();
+        builder.Services.AddScoped<IClientService, ClientService>();
+
         builder.Services.AddControllers();
 
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
