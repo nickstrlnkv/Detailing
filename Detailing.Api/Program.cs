@@ -19,6 +19,7 @@ public class Program
         builder.Services.AddScoped<InventoryService>();
         builder.Services.AddScoped<IOrderService, OrderService>();
         builder.Services.AddScoped<IClientService, ClientService>();
+        builder.Services.AddScoped<IReportService, ReportService>();
 
         builder.Services.AddControllers();
 

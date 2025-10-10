@@ -1,6 +1,41 @@
-@Detailing.Api_HostAddress = http://localhost:5270
+# Detailing API HTTP Requests
+# Report API Examples
 
-GET {{Detailing.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### Variables
+@baseUrl = https://localhost:7000/api
+@token = your-jwt-token-here
+
+### 1. Revenue Reports
+
+# Get revenue report for specific period
+GET {{baseUrl}}/report/revenue?startDate=2024-01-01&endDate=2024-12-31
+Authorization: Bearer {{token}}
 
 ###
+
+# Get revenue report for current month
+GET {{baseUrl}}/report/revenue?startDate=2024-01-01&endDate=2024-01-31
+Authorization: Bearer {{token}}
+
+### 2. Service Reports
+
+# Get service stats for period
+GET {{baseUrl}}/report/services?startDate=2024-01-01&endDate=2024-12-31
+Authorization: Bearer {{token}}
+
+###
+
+# Get service stats for current month
+GET {{baseUrl}}/report/services?startDate=2024-01-01&endDate=2024-01-31
+Authorization: Bearer {{token}}
+
+### 3. Authentication (if needed)
+
+# Login to get JWT token
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "your-password"
+}

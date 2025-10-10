@@ -9,7 +9,10 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="" />
+    <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.http" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.http" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Api/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Program.cs" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -132,6 +135,7 @@
       <workItem from="1759981490255" duration="9206000" />
       <workItem from="1760020985036" duration="5108000" />
       <workItem from="1760032098346" duration="649000" />
+      <workItem from="1760102329308" duration="5885000" />
     </task>
     <servers />
   </component>
