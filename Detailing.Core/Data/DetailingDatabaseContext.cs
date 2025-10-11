@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Detailing.Core.Entities;
 using Detailing.Core.Enums;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -161,8 +161,12 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasColumnName("order_date");
             entity.Property(e => e.Profit)
                 .HasPrecision(12, 2)
-                .HasComputedColumnSql("(total_amount - total_cost)", true)
+                .HasDefaultValueSql("0")
                 .HasColumnName("profit");
+            entity.Property(e => e.Status)
+                .HasMaxLength(50)
+                .HasColumnName("status")
+                .HasConversion<string>();
             entity.Property(e => e.TotalAmount)
                 .HasPrecision(12, 2)
                 .HasDefaultValueSql("0")
@@ -326,6 +330,10 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("role")
                 .HasConversion<string>();
+            entity.Property(e => e.CommissionPercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValueSql("0")
+                .HasColumnName("commission_percent");
             entity.Property(e => e.Username)
                 .HasMaxLength(100)
                 .HasColumnName("username");

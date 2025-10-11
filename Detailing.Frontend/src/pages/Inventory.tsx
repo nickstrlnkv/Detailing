@@ -1,0 +1,405 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Search, Edit2, Trash2, Package, AlertTriangle, X } from 'lucide-react';
+import { apiService } from '../services/api';
+import type { InventoryItem, CreateInventoryItemRequest } from '../types/api';
+import { format } from 'date-fns';
+import { ru } from 'date-fns/locale';
+
+const unitTypeLabels: Record<string, string> = {
+  'Piece': 'шт',
+  'Milliliters': 'мл',
+  'Liter': 'л',
+  'Gram': 'г',
+  'Kilogram': 'кг',
+  'Meter': 'м',
+  'Set': 'компл'
+};
+
+export default function Inventory() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<InventoryItem | null>(null);
+  const queryClient = useQueryClient();
+
+  const { data: items = [], isLoading } = useQuery<InventoryItem[]>({
+    queryKey: ['inventory'],
+    queryFn: () => apiService.getInventoryItems(),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: CreateInventoryItemRequest) => apiService.createInventoryItem(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      setIsModalOpen(false);
+      setEditingItem(null);
+    },
+    onError: (error) => {
+      console.error('Ошибка при создании товара:', error);
+      alert('Ошибка при создании товара. Проверьте консоль для деталей.');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Partial<CreateInventoryItemRequest> }) =>
+      apiService.updateInventoryItem(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      setIsModalOpen(false);
+      setEditingItem(null);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiService.deleteInventoryItem(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['inventory'] });
+    },
+  });
+
+  const filteredItems = items.filter((item) =>
+    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const lowStockItems = items.filter((item) => item.quantity < 10);
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data: CreateInventoryItemRequest = {
+      name: formData.get('name') as string,
+      quantity: parseFloat(formData.get('quantity') as string),
+      unit: formData.get('unit') as string,
+      costPrice: parseFloat(formData.get('costPrice') as string),
+    };
+
+    if (editingItem) {
+      updateMutation.mutate({ id: editingItem.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (item: InventoryItem) => {
+    setEditingItem(item);
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = (id: number) => {
+    if (window.confirm('Вы уверены, что хотите удалить этот товар?')) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const totalValue = items.reduce((sum, item) => sum + item.quantity * item.costPrice, 0);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Инвентарь</h1>
+          <p className="text-gray-600 mt-1">Управление складом и материалами</p>
+        </div>
+        <button
+          onClick={() => {
+            setEditingItem(null);
+            setIsModalOpen(true);
+          }}
+          className="btn btn-primary mt-4 sm:mt-0"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Добавить товар
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="card">
+          <div className="flex items-center">
+            <div className="p-3 bg-blue-100 rounded-lg">
+              <Package className="h-6 w-6 text-blue-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Всего позиций</p>
+              <p className="text-2xl font-bold text-gray-900">{items.length}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center">
+            <div className="p-3 bg-green-100 rounded-lg">
+              <Package className="h-6 w-6 text-green-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Общая стоимость</p>
+              <p className="text-2xl font-bold text-gray-900">₽{totalValue.toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center">
+            <div className="p-3 bg-orange-100 rounded-lg">
+              <AlertTriangle className="h-6 w-6 text-orange-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Низкий остаток</p>
+              <p className="text-2xl font-bold text-gray-900">{lowStockItems.length}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Low stock warning */}
+      {lowStockItems.length > 0 && (
+        <div className="card bg-orange-50 border-orange-200">
+          <div className="flex items-start">
+            <AlertTriangle className="h-5 w-5 text-orange-600 mt-0.5" />
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-orange-800">Товары с низким остатком</h3>
+              <div className="mt-2 text-sm text-orange-700">
+                <ul className="list-disc list-inside space-y-1">
+                  {lowStockItems.slice(0, 5).map((item) => (
+                    <li key={item.id}>
+                      {item.name}: {item.quantity} {unitTypeLabels[item.unit] || item.unit}
+                    </li>
+                  ))}
+                  {lowStockItems.length > 5 && (
+                    <li>и еще {lowStockItems.length - 5} товаров...</li>
+                  )}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Search */}
+      <div className="card">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Поиск товаров..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="input pl-10 w-full"
+          />
+        </div>
+      </div>
+
+      {/* Inventory list */}
+      <div className="card">
+        {isLoading ? (
+          <div className="text-center py-8">
+            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500">Товары не найдены</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Название
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Количество
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Единица
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Цена за ед.
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Общая стоимость
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Дата добавления
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Действия
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {filteredItems.map((item) => (
+                  <tr key={item.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4">
+                      <div className="flex items-center">
+                        <Package className="h-5 w-5 text-gray-400 mr-3" />
+                        <div className="text-sm font-medium text-gray-900">{item.name}</div>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div
+                        className={`text-sm font-medium ${
+                          item.quantity < 10 ? 'text-orange-600' : 'text-gray-900'
+                        }`}
+                      >
+                        {item.quantity}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {unitTypeLabels[item.unit] || item.unit}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      ₽{item.costPrice.toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                      ₽{(item.quantity * item.costPrice).toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {item.createdAt ? format(new Date(item.createdAt), 'dd.MM.yyyy', { locale: ru }) : '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <button
+                        onClick={() => handleEdit(item)}
+                        className="text-primary-600 hover:text-primary-900 mr-4"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(item.id)}
+                        className="text-red-600 hover:text-red-900"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg max-w-md w-full">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900">
+                  {editingItem ? 'Редактировать товар' : 'Добавить товар'}
+                </h2>
+                <button
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setEditingItem(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                    Название товара *
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    required
+                    defaultValue={editingItem?.name}
+                    className="input w-full"
+                    placeholder="Например: Полироль"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="quantity" className="block text-sm font-medium text-gray-700 mb-1">
+                      Количество *
+                    </label>
+                    <input
+                      id="quantity"
+                      name="quantity"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      required
+                      defaultValue={editingItem?.quantity}
+                      className="input w-full"
+                      placeholder="0"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="unit" className="block text-sm font-medium text-gray-700 mb-1">
+                      Единица измерения *
+                    </label>
+                    <select
+                      id="unit"
+                      name="unit"
+                      required
+                      defaultValue={editingItem?.unit}
+                      className="input w-full"
+                    >
+                      <option value="">Выберите единицу</option>
+                      {Object.entries(unitTypeLabels).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="costPrice" className="block text-sm font-medium text-gray-700 mb-1">
+                    Цена за единицу (₽) *
+                  </label>
+                  <input
+                    id="costPrice"
+                    name="costPrice"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    defaultValue={editingItem?.costPrice}
+                    className="input w-full"
+                    placeholder="0.00"
+                  />
+                </div>
+
+                <div className="flex justify-end space-x-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setEditingItem(null);
+                    }}
+                    className="btn btn-secondary"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={createMutation.isPending || updateMutation.isPending}
+                    className="btn btn-primary"
+                  >
+                    {createMutation.isPending || updateMutation.isPending
+                      ? 'Сохранение...'
+                      : editingItem
+                      ? 'Сохранить'
+                      : 'Добавить'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

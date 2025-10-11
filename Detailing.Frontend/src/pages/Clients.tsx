@@ -1,0 +1,341 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Search, Edit2, Trash2, Phone, Car, X } from 'lucide-react';
+import { apiService } from '../services/api';
+import type { Client, CreateClientRequest } from '../types/api';
+import { format } from 'date-fns';
+import { ru } from 'date-fns/locale';
+
+export default function Clients() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const queryClient = useQueryClient();
+
+  const { data: clients = [], isLoading } = useQuery<Client[]>({
+    queryKey: ['clients'],
+    queryFn: () => apiService.getClients(),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: CreateClientRequest) => apiService.createClient(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setIsModalOpen(false);
+      setEditingClient(null);
+    },
+    onError: (error) => {
+      console.error('Ошибка при создании клиента:', error);
+      alert('Ошибка при создании клиента. Проверьте консоль для деталей.');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }: { id: number; data: Partial<CreateClientRequest> }) =>
+      apiService.updateClient(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setIsModalOpen(false);
+      setEditingClient(null);
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiService.deleteClient(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+    },
+  });
+
+  const filteredClients = clients.filter((client) =>
+    client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    client.phoneNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    client.vehicleRegistrationPlate?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    const data: CreateClientRequest = {
+      name: formData.get('name') as string,
+      phoneNumber: formData.get('phoneNumber') as string || undefined,
+      carManufacturer: formData.get('carManufacturer') as string || undefined,
+      carModel: formData.get('carModel') as string || undefined,
+      carColor: formData.get('carColor') as string || undefined,
+      vehicleRegistrationPlate: formData.get('vehicleRegistrationPlate') as string || undefined,
+    };
+
+    if (editingClient) {
+      updateMutation.mutate({ id: editingClient.id, data });
+    } else {
+      createMutation.mutate(data);
+    }
+  };
+
+  const handleEdit = (client: Client) => {
+    setEditingClient(client);
+    setIsModalOpen(true);
+  };
+
+  const handleDelete = (id: number) => {
+    if (window.confirm('Вы уверены, что хотите удалить этого клиента?')) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Клиенты</h1>
+          <p className="text-gray-600 mt-1">Управление базой клиентов</p>
+        </div>
+        <button
+          onClick={() => {
+            setEditingClient(null);
+            setIsModalOpen(true);
+          }}
+          className="btn btn-primary mt-4 sm:mt-0"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Добавить клиента
+        </button>
+      </div>
+
+      {/* Search */}
+      <div className="card">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Поиск по имени, телефону или номеру авто..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="input pl-10 w-full"
+          />
+        </div>
+      </div>
+
+      {/* Clients list */}
+      <div className="card">
+        {isLoading ? (
+          <div className="text-center py-8">
+            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
+          </div>
+        ) : filteredClients.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500">Клиенты не найдены</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Клиент
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Контакты
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Автомобиль
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Дата добавления
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Действия
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {filteredClients.map((client) => (
+                  <tr key={client.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">{client.name}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {client.phoneNumber && (
+                        <div className="flex items-center text-sm text-gray-500">
+                          <Phone className="h-4 w-4 mr-1" />
+                          {client.phoneNumber}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      {(client.carManufacturer || client.carModel || client.vehicleRegistrationPlate) && (
+                        <div className="text-sm">
+                          <div className="flex items-center text-gray-900">
+                            <Car className="h-4 w-4 mr-1" />
+                            {client.carManufacturer} {client.carModel}
+                          </div>
+                          {client.vehicleRegistrationPlate && (
+                            <div className="text-gray-500 text-xs mt-1">
+                              {client.vehicleRegistrationPlate}
+                              {client.carColor && ` • ${client.carColor}`}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      {client.createdAt ? format(new Date(client.createdAt), 'dd.MM.yyyy', { locale: ru }) : '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <button
+                        onClick={() => handleEdit(client)}
+                        className="text-primary-600 hover:text-primary-900 mr-4"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(client.id)}
+                        className="text-red-600 hover:text-red-900"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900">
+                  {editingClient ? 'Редактировать клиента' : 'Добавить клиента'}
+                </h2>
+                <button
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setEditingClient(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                    Имя клиента *
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    required
+                    defaultValue={editingClient?.name}
+                    className="input w-full"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                    Телефон
+                  </label>
+                  <input
+                    id="phoneNumber"
+                    name="phoneNumber"
+                    type="tel"
+                    defaultValue={editingClient?.phoneNumber}
+                    className="input w-full"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="carManufacturer" className="block text-sm font-medium text-gray-700 mb-1">
+                      Марка авто
+                    </label>
+                    <input
+                      id="carManufacturer"
+                      name="carManufacturer"
+                      type="text"
+                      defaultValue={editingClient?.carManufacturer}
+                      className="input w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="carModel" className="block text-sm font-medium text-gray-700 mb-1">
+                      Модель авто
+                    </label>
+                    <input
+                      id="carModel"
+                      name="carModel"
+                      type="text"
+                      defaultValue={editingClient?.carModel}
+                      className="input w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="carColor" className="block text-sm font-medium text-gray-700 mb-1">
+                      Цвет авто
+                    </label>
+                    <input
+                      id="carColor"
+                      name="carColor"
+                      type="text"
+                      defaultValue={editingClient?.carColor}
+                      className="input w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="vehicleRegistrationPlate" className="block text-sm font-medium text-gray-700 mb-1">
+                      Гос. номер
+                    </label>
+                    <input
+                      id="vehicleRegistrationPlate"
+                      name="vehicleRegistrationPlate"
+                      type="text"
+                      defaultValue={editingClient?.vehicleRegistrationPlate}
+                      className="input w-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end space-x-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      setEditingClient(null);
+                    }}
+                    className="btn btn-secondary"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={createMutation.isPending || updateMutation.isPending}
+                    className="btn btn-primary"
+                  >
+                    {createMutation.isPending || updateMutation.isPending
+                      ? 'Сохранение...'
+                      : editingClient
+                      ? 'Сохранить'
+                      : 'Добавить'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

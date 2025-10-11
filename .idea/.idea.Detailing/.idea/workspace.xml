@@ -10,8 +10,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.http" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Detailing.Api.http" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/Detailing.Api/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Program.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Api/Properties/launchSettings.json" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Api/Properties/launchSettings.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Detailing.Core/Services/OrderService.cs" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Core/Services/OrderService.cs" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -136,6 +136,7 @@
       <workItem from="1760020985036" duration="5108000" />
       <workItem from="1760032098346" duration="649000" />
       <workItem from="1760102329308" duration="5885000" />
+      <workItem from="1760123410522" duration="847000" />
     </task>
     <servers />
   </component>

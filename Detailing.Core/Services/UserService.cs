@@ -1,0 +1,129 @@
+using Detailing.Core.Data;
+using Detailing.Core.DTOs.User;
+using Detailing.Core.Entities;
+using Detailing.Core.Interfaces;
+using Microsoft.EntityFrameworkCore;
+
+namespace Detailing.Core.Services;
+
+public class UserService : IUserService
+{
+    private readonly DetailingDatabaseContext _context;
+
+    public UserService(DetailingDatabaseContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<IEnumerable<UserDto>> GetAllAsync()
+    {
+        return await _context.Users
+            .OrderBy(u => u.Username)
+            .Select(u => new UserDto
+            {
+                Id = u.Id,
+                Username = u.Username,
+                Role = u.Role,
+                CommissionPercent = u.CommissionPercent,
+                CreatedAt = u.CreatedAt
+            })
+            .ToListAsync();
+    }
+
+    public async Task<UserDto?> GetByIdAsync(int id)
+    {
+        var user = await _context.Users.FindAsync(id);
+        if (user == null) return null;
+
+        return new UserDto
+        {
+            Id = user.Id,
+            Username = user.Username,
+            Role = user.Role,
+            CommissionPercent = user.CommissionPercent,
+            CreatedAt = user.CreatedAt
+        };
+    }
+
+    public async Task<UserDto> CreateAsync(CreateUserDto dto)
+    {
+        // Check if username already exists
+        if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
+        {
+            throw new InvalidOperationException("Пользователь с таким именем уже существует");
+        }
+
+        var user = new User
+        {
+            Username = dto.Username,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
+            Role = dto.Role,
+            CommissionPercent = dto.CommissionPercent ?? 0,
+            CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+
+        _context.Users.Add(user);
+        await _context.SaveChangesAsync();
+
+        return new UserDto
+        {
+            Id = user.Id,
+            Username = user.Username,
+            Role = user.Role,
+            CommissionPercent = user.CommissionPercent,
+            CreatedAt = user.CreatedAt
+        };
+    }
+
+    public async Task<UserDto?> UpdateAsync(int id, UpdateUserDto dto)
+    {
+        var user = await _context.Users.FindAsync(id);
+        if (user == null) return null;
+
+        // Check if new username already exists (if username is being changed)
+        if (dto.Username != null && dto.Username != user.Username)
+        {
+            if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
+            {
+                throw new InvalidOperationException("Пользователь с таким именем уже существует");
+            }
+            user.Username = dto.Username;
+        }
+
+        if (dto.Password != null)
+        {
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+        }
+
+        if (dto.Role.HasValue)
+        {
+            user.Role = dto.Role.Value;
+        }
+
+        if (dto.CommissionPercent.HasValue)
+        {
+            user.CommissionPercent = dto.CommissionPercent.Value;
+        }
+
+        await _context.SaveChangesAsync();
+
+        return new UserDto
+        {
+            Id = user.Id,
+            Username = user.Username,
+            Role = user.Role,
+            CommissionPercent = user.CommissionPercent,
+            CreatedAt = user.CreatedAt
+        };
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var user = await _context.Users.FindAsync(id);
+        if (user == null) return false;
+
+        _context.Users.Remove(user);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+}

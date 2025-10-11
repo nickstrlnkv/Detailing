@@ -1,4 +1,4 @@
-﻿using Detailing.Core.Data;
+using Detailing.Core.Data;
 using Detailing.Core.Interfaces;
 using Detailing.Core.DTOs.Order;
 using Detailing.Core.Entities;
@@ -20,16 +20,31 @@ public class OrderService : IOrderService
     {
         return await _context.Orders
             .Include(o => o.Client)
+            .Include(o => o.Orderworkers)
+                .ThenInclude(ow => ow.User)
             .Select(o => new OrderDto
             {
                 Id = o.Id,
                 ClientId = o.ClientId,
                 ClientName = o.Client.Name,
+                ClientPhone = o.Client.PhoneNumber,
+                CarManufacturer = o.Client.CarManufacturer,
+                CarModel = o.Client.CarModel,
+                CarColor = o.Client.CarColor,
+                VehicleRegistrationPlate = o.Client.VehicleRegistrationPlate,
                 Status = o.Status,
                 TotalAmount = o.TotalAmount ?? 0,
                 TotalCost = o.TotalCost ?? 0,
                 Profit = o.Profit ?? 0,
                 OrderDate = o.OrderDate ?? DateTime.MinValue,
+                Workers = o.Orderworkers.Select(ow => new OrderWorkerDto
+                {
+                    Id = ow.Id,
+                    UserId = ow.UserId,
+                    Username = ow.User.Username,
+                    CommissionPercent = ow.CommissionPercent,
+                    EarnedAmount = ow.EarnedAmount
+                }).ToList()
             })
             .ToListAsync();
     }
@@ -38,6 +53,8 @@ public class OrderService : IOrderService
     {
         var order = await _context.Orders
             .Include(o => o.Client)
+            .Include(o => o.Orderworkers)
+                .ThenInclude(ow => ow.User)
             .FirstOrDefaultAsync(o => o.Id == id);
 
         if (order == null) return null;
@@ -47,11 +64,24 @@ public class OrderService : IOrderService
             Id = order.Id,
             ClientId = order.ClientId,
             ClientName = order.Client.Name,
+            ClientPhone = order.Client.PhoneNumber,
+            CarManufacturer = order.Client.CarManufacturer,
+            CarModel = order.Client.CarModel,
+            CarColor = order.Client.CarColor,
+            VehicleRegistrationPlate = order.Client.VehicleRegistrationPlate,
             Status = order.Status,
             TotalAmount = order.TotalAmount ?? 0,
             TotalCost = order.TotalCost ?? 0,
             Profit = order.Profit ?? 0,
             OrderDate = order.OrderDate ?? DateTime.MinValue,
+            Workers = order.Orderworkers.Select(ow => new OrderWorkerDto
+            {
+                Id = ow.Id,
+                UserId = ow.UserId,
+                Username = ow.User.Username,
+                CommissionPercent = ow.CommissionPercent,
+                EarnedAmount = ow.EarnedAmount
+            }).ToList()
         };
     }
 
@@ -61,20 +91,74 @@ public class OrderService : IOrderService
         {
             ClientId = dto.ClientId,
             Status = OrderStatus.Created,
-            OrderDate = DateTime.UtcNow,
+            OrderDate = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
         };
 
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();
 
+        // Add services to the order
+        if (dto.Services != null && dto.Services.Any())
+        {
+            decimal totalAmount = 0;
+            foreach (var serviceDto in dto.Services)
+            {
+                var service = await _context.Services.FindAsync(serviceDto.ServiceId);
+                if (service != null)
+                {
+                    var price = serviceDto.CustomPrice ?? service.BasePrice;
+                    var orderService = new Entities.OrderService
+                    {
+                        OrderId = order.Id,
+                        ServiceId = serviceDto.ServiceId,
+                        CustomPrice = price
+                    };
+                    _context.Set<Entities.OrderService>().Add(orderService);
+                    totalAmount += price;
+                }
+            }
+            
+            // Обновляем total_amount заказа
+            order.TotalAmount = totalAmount;
+            await _context.SaveChangesAsync();
+        }
+
+        // Add workers to the order if specified
+        if (dto.WorkerIds != null && dto.WorkerIds.Any())
+        {
+            foreach (var workerId in dto.WorkerIds)
+            {
+                // Получаем процент комиссии работника из его профиля
+                var user = await _context.Users.FindAsync(workerId);
+                var orderWorker = new OrderWorker
+                {
+                    OrderId = order.Id,
+                    UserId = workerId,
+                    CommissionPercent = user?.CommissionPercent ?? 0
+                };
+                _context.Set<OrderWorker>().Add(orderWorker);
+            }
+            await _context.SaveChangesAsync();
+        }
+
+        // Reload order to get calculated values from database triggers
+        await _context.Entry(order).ReloadAsync();
+        await _context.Entry(order).Reference(o => o.Client).LoadAsync();
+
         return new OrderDto()
         {
             Id = order.Id,
             ClientId = order.ClientId,
+            ClientName = order.Client.Name,
+            ClientPhone = order.Client.PhoneNumber,
+            CarManufacturer = order.Client.CarManufacturer,
+            CarModel = order.Client.CarModel,
+            CarColor = order.Client.CarColor,
+            VehicleRegistrationPlate = order.Client.VehicleRegistrationPlate,
             Status = order.Status,
             TotalAmount = order.TotalAmount ?? 0,
             TotalCost = order.TotalCost ?? 0,
-            Profit = order.Profit ?? 0, // TODO: TEST (профит рассчитывается в базе)
+            Profit = order.Profit ?? 0,
             OrderDate = order.OrderDate ?? DateTime.MinValue,
         };
     }
@@ -97,6 +181,68 @@ public class OrderService : IOrderService
 
         _context.Orders.Remove(order);
         await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> AddInventoryUsageAsync(int orderId, AddInventoryToOrderDto dto)
+    {
+        var order = await _context.Orders.FindAsync(orderId);
+        if (order == null) return false;
+
+        // Добавляем расходники к заказу
+        decimal totalCost = order.TotalCost ?? 0;
+        
+        foreach (var usage in dto.InventoryUsages)
+        {
+            var inventoryItem = await _context.InventoryItems.FindAsync(usage.InventoryItemId);
+            if (inventoryItem == null) continue;
+
+            var orderInventoryUsage = new OrderInventoryUsage
+            {
+                OrderId = orderId,
+                InventoryItemId = usage.InventoryItemId,
+                QuantityUsed = usage.Quantity
+            };
+
+            _context.Set<OrderInventoryUsage>().Add(orderInventoryUsage);
+
+            // Рассчитываем стоимость расходников
+            totalCost += inventoryItem.CostPrice * usage.Quantity;
+
+            // Уменьшаем количество в инвентаре
+            inventoryItem.Quantity -= usage.Quantity;
+        }
+
+        // Обновляем total_cost и статус заказа
+        order.TotalCost = totalCost;
+        order.Status = OrderStatus.Done;
+
+        // Рассчитываем комиссии работников на основе валовой прибыли
+        // Валовая прибыль = total_amount - total_cost
+        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost;
+        
+        // Загружаем работников заказа
+        var orderWorkers = await _context.Set<OrderWorker>()
+            .Where(ow => ow.OrderId == orderId)
+            .ToListAsync();
+
+        decimal totalCommissions = 0;
+        foreach (var orderWorker in orderWorkers)
+        {
+            if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
+            {
+                // Рассчитываем заработок работника как процент от валовой прибыли
+                orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
+                totalCommissions += orderWorker.EarnedAmount.Value;
+            }
+        }
+
+        // Чистая прибыль = валовая прибыль - комиссии работников
+        order.Profit = grossProfit - totalCommissions;
+
+        // Сохраняем все изменения одной транзакцией (расходники, инвентарь, total_cost, status, profit, earned_amount)
+        await _context.SaveChangesAsync();
+
         return true;
     }
 }

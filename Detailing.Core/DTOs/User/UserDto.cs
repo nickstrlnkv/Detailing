@@ -1,0 +1,12 @@
+using Detailing.Core.Enums;
+
+namespace Detailing.Core.DTOs.User;
+
+public class UserDto
+{
+    public int Id { get; set; }
+    public string Username { get; set; } = null!;
+    public UserRole Role { get; set; }
+    public decimal? CommissionPercent { get; set; }
+    public DateTime? CreatedAt { get; set; }
+}

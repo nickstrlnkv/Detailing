@@ -1,4 +1,4 @@
-﻿using Detailing.Core.Enums;
+using Detailing.Core.Enums;
 
 namespace Detailing.Core.DTOs.Order;
 
@@ -7,9 +7,15 @@ public class OrderDto
     public int Id { get; set; }
     public int ClientId { get; set; }
     public string ClientName { get; set; }
+    public string? ClientPhone { get; set; }
+    public string? CarManufacturer { get; set; }
+    public string? CarModel { get; set; }
+    public string? CarColor { get; set; }
+    public string? VehicleRegistrationPlate { get; set; }
     public OrderStatus Status { get; set; }
     public decimal TotalAmount { get; set; }
     public decimal TotalCost { get; set; }
     public decimal Profit { get; set; }
     public DateTime OrderDate { get; set; }
+    public List<OrderWorkerDto> Workers { get; set; } = new();
 }

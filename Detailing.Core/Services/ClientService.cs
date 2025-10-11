@@ -1,4 +1,4 @@
-﻿using Detailing.Core.Data;
+using Detailing.Core.Data;
 using Detailing.Core.Interfaces;
 using Detailing.Core.DTOs.Client;
 using Detailing.Core.Entities;
@@ -39,7 +39,8 @@ public class ClientService : IClientService
                 CarManufacturer = c.CarManufacturer,
                 CarModel = c.CarModel,
                 CarColor = c.CarColor,
-                VehicleRegistrationPlate = c.VehicleRegistrationPlate
+                VehicleRegistrationPlate = c.VehicleRegistrationPlate,
+                CreatedAt = c.CreatedAt
             })
             .ToListAsync();
     }
@@ -57,7 +58,8 @@ public class ClientService : IClientService
             CarManufacturer = c.CarManufacturer,
             CarModel = c.CarModel,
             CarColor = c.CarColor,
-            VehicleRegistrationPlate = c.VehicleRegistrationPlate
+            VehicleRegistrationPlate = c.VehicleRegistrationPlate,
+            CreatedAt = c.CreatedAt
         };
     }
 
@@ -86,7 +88,8 @@ public class ClientService : IClientService
             CarManufacturer = client.CarManufacturer,
             CarModel = client.CarModel,
             CarColor = client.CarColor,
-            VehicleRegistrationPlate = client.VehicleRegistrationPlate
+            VehicleRegistrationPlate = client.VehicleRegistrationPlate,
+            CreatedAt = client.CreatedAt
         };
     }
 
@@ -112,7 +115,8 @@ public class ClientService : IClientService
             CarManufacturer = client.CarManufacturer,
             CarModel = client.CarModel,
             CarColor = client.CarColor,
-            VehicleRegistrationPlate = client.VehicleRegistrationPlate
+            VehicleRegistrationPlate = client.VehicleRegistrationPlate,
+            CreatedAt = client.CreatedAt
         };
     }
 

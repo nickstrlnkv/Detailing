@@ -1,4 +1,4 @@
-﻿using Detailing.Core.DTOs;
+using Detailing.Core.DTOs;
 using Detailing.Core.DTOs.Order;
 using Detailing.Core.Entities;
 using Detailing.Core.Interfaces;
@@ -51,5 +51,23 @@ public class OrderController : ControllerBase
         return NoContent();
     }
 
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var deleted = await _service.DeleteAsync(id);
+        if (!deleted)
+            return NotFound();
 
+        return NoContent();
+    }
+
+    [HttpPost("{id}/inventory")]
+    public async Task<IActionResult> AddInventoryUsage(int id, AddInventoryToOrderDto dto)
+    {
+        var result = await _service.AddInventoryUsageAsync(id, dto);
+        if (!result)
+            return NotFound();
+
+        return NoContent();
+    }
 }

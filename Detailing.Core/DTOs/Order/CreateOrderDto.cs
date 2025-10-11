@@ -1,8 +1,14 @@
-﻿namespace Detailing.Core.DTOs.Order;
+namespace Detailing.Core.DTOs.Order;
 
 public class CreateOrderDto
 {
     public int ClientId { get; set; }
-    public List<int> ServiceIds { get; set; } = new();
+    public List<OrderServiceDto> Services { get; set; } = new();
     public List<int>? WorkerIds { get; set; }
+}
+
+public class OrderServiceDto
+{
+    public int ServiceId { get; set; }
+    public decimal? CustomPrice { get; set; }
 }

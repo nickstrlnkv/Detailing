@@ -1,0 +1,948 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check } from 'lucide-react';
+import { apiService } from '../services/api';
+import type { Order, Service, User as UserType, Client, CreateClientRequest } from '../types/api';
+import { OrderStatus } from '../types/api';
+import { format } from 'date-fns';
+import { ru } from 'date-fns/locale';
+
+const statusColors: Record<OrderStatus, string> = {
+  [OrderStatus.Created]: 'bg-gray-100 text-gray-800',
+  [OrderStatus.InGarage]: 'bg-blue-100 text-blue-800',
+  [OrderStatus.InProgress]: 'bg-yellow-100 text-yellow-800',
+  [OrderStatus.Done]: 'bg-green-100 text-green-800',
+  [OrderStatus.Taken]: 'bg-purple-100 text-purple-800',
+};
+
+const statusLabels: Record<OrderStatus, string> = {
+  [OrderStatus.Created]: 'Создан',
+  [OrderStatus.InGarage]: 'В гараже',
+  [OrderStatus.InProgress]: 'В работе',
+  [OrderStatus.Done]: 'Выполнен',
+  [OrderStatus.Taken]: 'Выдан',
+};
+
+interface OrderServiceItem {
+  serviceId: number;
+  useBasePrice: boolean;
+  customPrice: string;
+}
+
+export default function Orders() {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isNewClient, setIsNewClient] = useState(false);
+  const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [clientSearchQuery, setClientSearchQuery] = useState('');
+  const [selectedWorkers, setSelectedWorkers] = useState<number[]>([]);
+  const [orderServices, setOrderServices] = useState<OrderServiceItem[]>([]);
+  const [isInventoryModalOpen, setIsInventoryModalOpen] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+  const [inventoryUsages, setInventoryUsages] = useState<{inventoryItemId: number; quantity: string}[]>([]);
+  const queryClient = useQueryClient();
+
+  const { data: orders = [], isLoading } = useQuery<Order[]>({
+    queryKey: ['orders'],
+    queryFn: () => apiService.getOrders(),
+  });
+
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ['clients'],
+    queryFn: () => apiService.getClients(),
+  });
+
+  const { data: services = [] } = useQuery<Service[]>({
+    queryKey: ['services'],
+    queryFn: () => apiService.getServices(),
+  });
+
+  const { data: users = [] } = useQuery<UserType[]>({
+    queryKey: ['users'],
+    queryFn: () => apiService.getUsers(),
+  });
+
+  const { data: inventory = [] } = useQuery({
+    queryKey: ['inventory'],
+    queryFn: () => apiService.getInventoryItems(),
+  });
+
+  const updateStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: OrderStatus }) =>
+      apiService.updateOrder(id, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => apiService.deleteOrder(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+    },
+  });
+
+  const createClientMutation = useMutation({
+    mutationFn: (data: CreateClientRequest) => apiService.createClient(data),
+    onSuccess: (newClient) => {
+      queryClient.invalidateQueries({ queryKey: ['clients'] });
+      setSelectedClientId(newClient.id);
+      setIsNewClient(false);
+    },
+    onError: (error) => {
+      console.error('Ошибка при создании клиента:', error);
+      alert('Ошибка при создании клиента. Проверьте консоль для деталей.');
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data: any) => apiService.createOrder(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      resetModal();
+    },
+    onError: (error) => {
+      console.error('Ошибка при создании заказа:', error);
+      alert('Ошибка при создании заказа. Проверьте консоль для деталей.');
+    },
+  });
+
+  const resetModal = () => {
+    setIsModalOpen(false);
+    setIsNewClient(false);
+    setSelectedClientId(null);
+    setClientSearchQuery('');
+    setSelectedWorkers([]);
+    setOrderServices([]);
+  };
+
+  // Фильтрация клиентов по поисковому запросу
+  const filteredClients = clients.filter((client) => {
+    if (!clientSearchQuery) return true;
+    const query = clientSearchQuery.toLowerCase();
+    return (
+      client.name.toLowerCase().includes(query) ||
+      client.phoneNumber?.toLowerCase().includes(query) ||
+      client.carManufacturer?.toLowerCase().includes(query) ||
+      client.carModel?.toLowerCase().includes(query) ||
+      client.vehicleRegistrationPlate?.toLowerCase().includes(query)
+    );
+  });
+
+  const addService = () => {
+    setOrderServices([...orderServices, { serviceId: 0, useBasePrice: true, customPrice: '' }]);
+  };
+
+  const removeService = (index: number) => {
+    setOrderServices(orderServices.filter((_, i) => i !== index));
+  };
+
+  const updateService = (index: number, field: keyof OrderServiceItem, value: any) => {
+    const updated = [...orderServices];
+    updated[index] = { ...updated[index], [field]: value };
+    setOrderServices(updated);
+  };
+
+  const toggleWorker = (workerId: number) => {
+    setSelectedWorkers(prev =>
+      prev.includes(workerId)
+        ? prev.filter(id => id !== workerId)
+        : [...prev, workerId]
+    );
+  };
+
+  const addInventoryUsage = () => {
+    setInventoryUsages([...inventoryUsages, { inventoryItemId: 0, quantity: '' }]);
+  };
+
+  const removeInventoryUsage = (index: number) => {
+    setInventoryUsages(inventoryUsages.filter((_, i) => i !== index));
+  };
+
+  const updateInventoryUsage = (index: number, field: 'inventoryItemId' | 'quantity', value: any) => {
+    const updated = [...inventoryUsages];
+    updated[index] = { ...updated[index], [field]: value };
+    setInventoryUsages(updated);
+  };
+
+  const handleInventorySubmit = async () => {
+    if (!selectedOrderId) return;
+
+    // Валидация
+    if (inventoryUsages.length > 0) {
+      const hasInvalidItems = inventoryUsages.some(
+        item => item.inventoryItemId === 0 || !item.quantity || parseFloat(item.quantity) <= 0
+      );
+      
+      if (hasInvalidItems) {
+        alert('Пожалуйста, заполните все поля расходников корректно');
+        return;
+      }
+    }
+
+    try {
+      // Отправляем данные о расходниках
+      if (inventoryUsages.length > 0) {
+        await apiService.addInventoryToOrder(selectedOrderId, {
+          inventoryUsages: inventoryUsages.map(item => ({
+            inventoryItemId: item.inventoryItemId,
+            quantity: parseFloat(item.quantity)
+          }))
+        });
+      } else {
+        // Если расходников нет, просто обновляем статус
+        await apiService.updateOrder(selectedOrderId, { status: OrderStatus.Done });
+      }
+
+      // Обновляем список заказов
+      queryClient.invalidateQueries({ queryKey: ['orders'] });
+      queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      
+      // Закрываем модальное окно и сбрасываем состояние
+      setIsInventoryModalOpen(false);
+      setSelectedOrderId(null);
+      setInventoryUsages([]);
+    } catch (error) {
+      console.error('Ошибка при добавлении расходников:', error);
+      alert('Ошибка при добавлении расходников. Проверьте консоль для деталей.');
+    }
+  };
+
+  const filteredOrders = orders.filter((order) => {
+    const matchesSearch =
+      order.id.toString().includes(searchQuery) ||
+      order.client?.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  const handleStatusChange = (orderId: number, newStatus: OrderStatus, currentStatus: OrderStatus) => {
+    // Если меняем на "Выполнен", открываем модальное окно для добавления расходников
+    if (newStatus === OrderStatus.Done && currentStatus !== OrderStatus.Done) {
+      setSelectedOrderId(orderId);
+      setIsInventoryModalOpen(true);
+    } else {
+      updateStatusMutation.mutate({ id: orderId, status: newStatus });
+    }
+  };
+
+  const handleDelete = (id: number) => {
+    if (window.confirm('Вы уверены, что хотите удалить этот заказ?')) {
+      deleteMutation.mutate(id);
+    }
+  };
+
+  const totalStats = {
+    total: orders.length,
+    totalAmount: orders.reduce((sum, order) => sum + order.totalAmount, 0),
+    totalProfit: orders.reduce((sum, order) => sum + order.profit, 0),
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900">Заказы</h1>
+          <p className="text-gray-600 mt-1">Управление заказами</p>
+        </div>
+        <button 
+          onClick={() => setIsModalOpen(true)}
+          className="btn btn-primary mt-4 sm:mt-0"
+        >
+          <Plus className="h-5 w-5 mr-2" />
+          Создать заказ
+        </button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="card">
+          <div className="flex items-center">
+            <div className="p-3 bg-blue-100 rounded-lg">
+              <ShoppingCart className="h-6 w-6 text-blue-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Всего заказов</p>
+              <p className="text-2xl font-bold text-gray-900">{totalStats.total}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center">
+            <div className="p-3 bg-green-100 rounded-lg">
+              <DollarSign className="h-6 w-6 text-green-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Общая сумма</p>
+              <p className="text-2xl font-bold text-gray-900">₽{totalStats.totalAmount.toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center">
+            <div className="p-3 bg-purple-100 rounded-lg">
+              <DollarSign className="h-6 w-6 text-purple-600" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600">Общая прибыль</p>
+              <p className="text-2xl font-bold text-gray-900">₽{totalStats.totalProfit.toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="card">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Поиск по номеру заказа или клиенту..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="input pl-10 w-full"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as OrderStatus | 'all')}
+            className="input"
+          >
+            <option value="all">Все статусы</option>
+            {Object.entries(statusLabels).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Orders list */}
+      <div className="card">
+        {isLoading ? (
+          <div className="text-center py-8">
+            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
+          </div>
+        ) : filteredOrders.length === 0 ? (
+          <div className="text-center py-8">
+            <p className="text-gray-500">Заказы не найдены</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    № Заказа
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Клиент / Машина
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Дата
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Сумма
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Прибыль
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Статус
+                  </th>
+                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Действия
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {filteredOrders.map((order) => (
+                  <tr key={order.id} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-sm font-medium text-gray-900">#{order.id}</div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col">
+                        <div className="flex items-center text-sm font-medium text-gray-900">
+                          <User className="h-4 w-4 mr-2 text-gray-400" />
+                          {order.clientName || `ID: ${order.clientId}`}
+                        </div>
+                        {(order.carManufacturer || order.vehicleRegistrationPlate) && (
+                          <div className="text-xs text-gray-500 mt-1 ml-6">
+                            {order.carManufacturer && order.carModel 
+                              ? `${order.carManufacturer} ${order.carModel}` 
+                              : order.carManufacturer || ''}
+                            {order.vehicleRegistrationPlate && ` • ${order.vehicleRegistrationPlate}`}
+                          </div>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center text-sm text-gray-500">
+                        <Calendar className="h-4 w-4 mr-2" />
+                        {order.orderDate ? format(new Date(order.orderDate), 'dd.MM.yyyy', { locale: ru }) : '-'}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      ₽{order.totalAmount.toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">
+                      ₽{order.profit.toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <select
+                        value={order.status}
+                        onChange={(e) => handleStatusChange(order.id, e.target.value as OrderStatus, order.status)}
+                        className={`text-xs font-medium px-3 py-1 rounded-full border-0 ${
+                          statusColors[order.status]
+                        }`}
+                      >
+                        {Object.entries(statusLabels).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                      <button
+                        onClick={() => handleDelete(order.id)}
+                        className="text-red-600 hover:text-red-900"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Create Order Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900">Создать заказ</h2>
+                <button
+                  onClick={resetModal}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const formData = new FormData(e.currentTarget);
+
+                  // Handle client creation if new client
+                  if (isNewClient) {
+                    const clientData: CreateClientRequest = {
+                      name: formData.get('clientName') as string,
+                      phoneNumber: formData.get('clientPhone') as string || undefined,
+                      carManufacturer: formData.get('carManufacturer') as string || undefined,
+                      carModel: formData.get('carModel') as string || undefined,
+                      carColor: formData.get('carColor') as string || undefined,
+                      vehicleRegistrationPlate: formData.get('vehicleRegistrationPlate') as string || undefined,
+                    };
+                    createClientMutation.mutate(clientData);
+                    return;
+                  }
+
+                  // Validate selections
+                  if (!selectedClientId) {
+                    alert('Пожалуйста, выберите клиента');
+                    return;
+                  }
+
+                  if (orderServices.length === 0) {
+                    alert('Пожалуйста, добавьте хотя бы одну услугу');
+                    return;
+                  }
+
+                  // Prepare order data
+                  const orderData = {
+                    clientId: selectedClientId,
+                    services: orderServices.map(s => ({
+                      serviceId: s.serviceId,
+                      customPrice: s.useBasePrice ? null : parseFloat(s.customPrice) || null
+                    })),
+                    workerIds: selectedWorkers.length > 0 ? selectedWorkers : undefined
+                  };
+
+                  createMutation.mutate(orderData);
+                }}
+                className="space-y-6"
+              >
+                {/* Client Section */}
+                <div className="border-b pb-4">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Клиент</h3>
+                  
+                  {!isNewClient ? (
+                    <div className="space-y-3">
+                      <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                        <input
+                          type="text"
+                          placeholder="Введите имя, телефон, марку авто или номер..."
+                          value={clientSearchQuery}
+                          onChange={(e) => setClientSearchQuery(e.target.value)}
+                          className="input w-full pl-10"
+                          required={!selectedClientId}
+                        />
+                        
+                        {/* Выпадающий список клиентов */}
+                        {clientSearchQuery && (
+                          <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                            {filteredClients.length > 0 ? (
+                              filteredClients.map((client) => (
+                                <button
+                                  key={client.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedClientId(client.id);
+                                    setClientSearchQuery(
+                                      `${client.name}${client.phoneNumber ? ` (${client.phoneNumber})` : ''}${client.vehicleRegistrationPlate ? ` - ${client.vehicleRegistrationPlate}` : ''}`
+                                    );
+                                  }}
+                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors"
+                                >
+                                  <div className="flex flex-col">
+                                    <span className="font-medium text-gray-900">{client.name}</span>
+                                    <div className="flex flex-wrap gap-2 mt-1 text-sm text-gray-600">
+                                      {client.phoneNumber && (
+                                        <span>📞 {client.phoneNumber}</span>
+                                      )}
+                                      {client.carManufacturer && client.carModel && (
+                                        <span>🚗 {client.carManufacturer} {client.carModel}</span>
+                                      )}
+                                      {client.vehicleRegistrationPlate && (
+                                        <span className="font-mono bg-gray-100 px-2 py-0.5 rounded">
+                                          {client.vehicleRegistrationPlate}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </button>
+                              ))
+                            ) : (
+                              <div className="px-4 py-3 text-sm text-gray-500 text-center">
+                                Клиенты не найдены
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Показываем выбранного клиента */}
+                      {selectedClientId && !clientSearchQuery && (
+                        <div className="bg-primary-50 border border-primary-200 rounded-lg p-3">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-medium text-primary-900">
+                                Выбран клиент: {clients.find(c => c.id === selectedClientId)?.name}
+                              </p>
+                              <p className="text-xs text-primary-700 mt-1">
+                                {clients.find(c => c.id === selectedClientId)?.phoneNumber}
+                                {clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate && 
+                                  ` • ${clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate}`
+                                }
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedClientId(null);
+                                setClientSearchQuery('');
+                              }}
+                              className="text-primary-600 hover:text-primary-800"
+                            >
+                              <X className="h-5 w-5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNewClient(true);
+                          setClientSearchQuery('');
+                          setSelectedClientId(null);
+                        }}
+                        className="btn btn-secondary w-full"
+                      >
+                        <UserPlus className="h-4 w-4 mr-2" />
+                        Добавить нового клиента
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
+                        <p className="text-sm text-blue-800">Заполните данные нового клиента</p>
+                      </div>
+                      
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Имя клиента *
+                          </label>
+                          <input
+                            name="clientName"
+                            type="text"
+                            required
+                            className="input w-full"
+                            placeholder="Иван Иванов"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Телефон
+                          </label>
+                          <input
+                            name="clientPhone"
+                            type="tel"
+                            className="input w-full"
+                            placeholder="+7 (999) 123-45-67"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Марка авто
+                          </label>
+                          <input
+                            name="carManufacturer"
+                            type="text"
+                            className="input w-full"
+                            placeholder="Toyota"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Модель авто
+                          </label>
+                          <input
+                            name="carModel"
+                            type="text"
+                            className="input w-full"
+                            placeholder="Camry"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Цвет авто
+                          </label>
+                          <input
+                            name="carColor"
+                            type="text"
+                            className="input w-full"
+                            placeholder="Черный"
+                          />
+                        </div>
+                        
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                            Гос. номер
+                          </label>
+                          <input
+                            name="vehicleRegistrationPlate"
+                            type="text"
+                            className="input w-full"
+                            placeholder="А123БВ777"
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="flex space-x-2">
+                        <button
+                          type="submit"
+                          disabled={createClientMutation.isPending}
+                          className="btn btn-primary flex-1"
+                        >
+                          {createClientMutation.isPending ? 'Создание...' : 'Создать клиента'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsNewClient(false)}
+                          className="btn btn-secondary"
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {!isNewClient && (
+                  <>
+                    {/* Services Section */}
+                    <div className="border-b pb-4">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-semibold text-gray-900">Услуги</h3>
+                        <button
+                          type="button"
+                          onClick={addService}
+                          className="btn btn-secondary btn-sm"
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Добавить услугу
+                        </button>
+                      </div>
+
+                      {orderServices.length === 0 ? (
+                        <div className="text-center py-4 text-gray-500">
+                          Добавьте услуги для заказа
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {orderServices.map((item, index) => (
+                            <div key={index} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                              <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div className="md:col-span-2">
+                                  <select
+                                    value={item.serviceId}
+                                    onChange={(e) => updateService(index, 'serviceId', parseInt(e.target.value))}
+                                    className="input w-full"
+                                    required
+                                  >
+                                    <option value={0}>Выберите услугу</option>
+                                    {services.map((service) => (
+                                      <option key={service.id} value={service.id}>
+                                        {service.name} (₽{service.basePrice})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                
+                                <div className="flex items-center gap-2">
+                                  <label className="flex items-center cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={item.useBasePrice}
+                                      onChange={(e) => updateService(index, 'useBasePrice', e.target.checked)}
+                                      className="mr-2"
+                                    />
+                                    <span className="text-sm">Базовая цена</span>
+                                  </label>
+                                  
+                                  {!item.useBasePrice && (
+                                    <input
+                                      type="number"
+                                      value={item.customPrice}
+                                      onChange={(e) => updateService(index, 'customPrice', e.target.value)}
+                                      placeholder="Цена"
+                                      className="input w-24"
+                                      required
+                                      min="0"
+                                      step="0.01"
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                              
+                              <button
+                                type="button"
+                                onClick={() => removeService(index)}
+                                className="text-red-600 hover:text-red-800 p-2"
+                              >
+                                <X className="h-5 w-5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Workers Section */}
+                    <div className="border-b pb-4">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Работники (необязательно)</h3>
+                      
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        {users.map((user) => (
+                          <label
+                            key={user.id}
+                            className={`flex flex-col p-3 border rounded-lg cursor-pointer transition-colors ${
+                              selectedWorkers.includes(user.id)
+                                ? 'bg-primary-50 border-primary-500'
+                                : 'bg-white border-gray-300 hover:bg-gray-50'
+                            }`}
+                          >
+                            <div className="flex items-center">
+                              <input
+                                type="checkbox"
+                                checked={selectedWorkers.includes(user.id)}
+                                onChange={() => toggleWorker(user.id)}
+                                className="mr-2"
+                              />
+                              <div className="flex items-center flex-1">
+                                <User className="h-4 w-4 mr-2 text-gray-400" />
+                                <span className="text-sm font-medium">{user.username}</span>
+                              </div>
+                              {selectedWorkers.includes(user.id) && (
+                                <Check className="h-4 w-4 text-primary-600" />
+                              )}
+                            </div>
+                            {user.commissionPercent !== undefined && user.commissionPercent !== null && user.commissionPercent > 0 && (
+                              <div className="mt-1 ml-6 text-xs text-gray-500">
+                                Процент: {user.commissionPercent}%
+                              </div>
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Submit Buttons */}
+                    <div className="flex justify-end space-x-3 pt-4">
+                      <button
+                        type="button"
+                        onClick={resetModal}
+                        className="btn btn-secondary"
+                      >
+                        Отмена
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={createMutation.isPending || !selectedClientId || orderServices.length === 0}
+                        className="btn btn-primary"
+                      >
+                        {createMutation.isPending ? 'Создание...' : 'Создать заказ'}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Inventory Modal */}
+      {isInventoryModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900">Добавить расходники</h2>
+                <button
+                  onClick={() => {
+                    setIsInventoryModalOpen(false);
+                    setSelectedOrderId(null);
+                    setInventoryUsages([]);
+                  }}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <div className="mb-4">
+                <p className="text-sm text-gray-600">
+                  Укажите какие расходники были использованы для выполнения заказа #{selectedOrderId}
+                </p>
+              </div>
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold text-gray-900">Расходники</h3>
+                  <button
+                    type="button"
+                    onClick={addInventoryUsage}
+                    className="btn btn-secondary btn-sm"
+                  >
+                    <Plus className="h-4 w-4 mr-1" />
+                    Добавить расходник
+                  </button>
+                </div>
+
+                {inventoryUsages.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500 border-2 border-dashed border-gray-300 rounded-lg">
+                    Добавьте расходники, использованные в заказе
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {inventoryUsages.map((item, index) => (
+                      <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                        <div className="flex-1 grid grid-cols-2 gap-3">
+                          <select
+                            value={item.inventoryItemId}
+                            onChange={(e) => updateInventoryUsage(index, 'inventoryItemId', parseInt(e.target.value))}
+                            className="input w-full"
+                            required
+                          >
+                            <option value={0}>Выберите расходник</option>
+                            {inventory.map((inv: any) => (
+                              <option key={inv.id} value={inv.id}>
+                                {inv.name} ({inv.quantity} {inv.unit})
+                              </option>
+                            ))}
+                          </select>
+                          
+                          <input
+                            type="number"
+                            value={item.quantity}
+                            onChange={(e) => updateInventoryUsage(index, 'quantity', e.target.value)}
+                            placeholder="Количество"
+                            className="input w-full"
+                            required
+                            min="0"
+                            step="0.01"
+                          />
+                        </div>
+                        
+                        <button
+                          type="button"
+                          onClick={() => removeInventoryUsage(index)}
+                          className="text-red-600 hover:text-red-800 p-2"
+                        >
+                          <X className="h-5 w-5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end space-x-3 pt-6 mt-6 border-t">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsInventoryModalOpen(false);
+                    setSelectedOrderId(null);
+                    setInventoryUsages([]);
+                  }}
+                  className="btn btn-secondary"
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  onClick={handleInventorySubmit}
+                  className="btn btn-primary"
+                >
+                  Завершить заказ
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

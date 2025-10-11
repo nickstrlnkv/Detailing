@@ -1,0 +1,185 @@
+// API Response Types
+export interface ApiResponse<T> {
+  data: T;
+  message?: string;
+  success: boolean;
+}
+
+// Auth Types
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  username: string;
+  role: string;
+}
+
+// Report Types
+export interface RevenueReport {
+  totalRevenue: number;
+  totalOrders: number;
+  startDate: string;
+  endDate: string;
+}
+
+export interface ServiceStats {
+  serviceName: string;
+  ordersCount: number;
+  totalRevenue: number;
+}
+
+// Client Types
+export interface Client {
+  id: number;
+  name: string;
+  phoneNumber?: string;
+  carManufacturer?: string;
+  carModel?: string;
+  carColor?: string;
+  vehicleRegistrationPlate?: string;
+  createdAt: string;
+}
+
+export interface CreateClientRequest {
+  name: string;
+  phoneNumber?: string;
+  carManufacturer?: string;
+  carModel?: string;
+  carColor?: string;
+  vehicleRegistrationPlate?: string;
+}
+
+export interface UpdateClientRequest extends Partial<CreateClientRequest> {
+  id: number;
+}
+
+// Service Types
+export interface Service {
+  id: number;
+  name: string;
+  basePrice: number;
+  createdAt: string;
+}
+
+export interface CreateServiceRequest {
+  name: string;
+  basePrice: number;
+}
+
+export interface UpdateServiceRequest extends Partial<CreateServiceRequest> {
+  id: number;
+}
+
+// Order Types
+export interface Order {
+  id: number;
+  clientId: number;
+  clientName: string;
+  clientPhone?: string;
+  carManufacturer?: string;
+  carModel?: string;
+  carColor?: string;
+  vehicleRegistrationPlate?: string;
+  orderDate: string;
+  totalAmount: number;
+  totalCost: number;
+  profit: number;
+  status: OrderStatus;
+  client?: Client;
+}
+
+export enum OrderStatus {
+  Created = 'Created',
+  InGarage = 'InGarage',
+  InProgress = 'InProgress',
+  Done = 'Done',
+  Taken = 'Taken'
+}
+
+export interface CreateOrderRequest {
+  clientId: number;
+  services: Array<{
+    serviceId: number;
+    customPrice: number;
+  }>;
+  inventoryItems?: Array<{
+    inventoryItemId: number;
+    quantityUsed: number;
+  }>;
+  workers?: Array<{
+    userId: number;
+    commissionPercent: number;
+  }>;
+}
+
+export interface UpdateOrderRequest {
+  id: number;
+  status?: OrderStatus;
+  services?: Array<{
+    serviceId: number;
+    customPrice: number;
+  }>;
+  inventoryItems?: Array<{
+    inventoryItemId: number;
+    quantityUsed: number;
+  }>;
+  workers?: Array<{
+    userId: number;
+    commissionPercent: number;
+  }>;
+}
+
+// Inventory Types
+export interface InventoryItem {
+  id: number;
+  name: string;
+  quantity: number;
+  unit: string;
+  costPrice: number;
+  createdAt: string;
+}
+
+export interface CreateInventoryItemRequest {
+  name: string;
+  quantity: number;
+  unit: string;
+  costPrice: number;
+}
+
+export interface UpdateInventoryItemRequest extends Partial<CreateInventoryItemRequest> {
+  id: number;
+}
+
+// User Types
+export interface User {
+  id: number;
+  username: string;
+  role: UserRole;
+  commissionPercent?: number;
+  createdAt: string;
+}
+
+export enum UserRole {
+  Owner = 'Owner',
+  Admin = 'Admin',
+  Accountant = 'Accountant',
+  Worker = 'Worker'
+}
+
+export interface CreateUserRequest {
+  username: string;
+  password: string;
+  role: UserRole;
+  commissionPercent?: number;
+}
+
+export interface UpdateUserRequest {
+  id: number;
+  commissionPercent?: number;
+  username?: string;
+  password?: string;
+  role?: UserRole;
+}

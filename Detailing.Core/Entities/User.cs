@@ -1,4 +1,4 @@
-﻿using Detailing.Core.Enums;
+using Detailing.Core.Enums;
 namespace Detailing.Core.Entities;
 
 public partial class User
@@ -10,6 +10,8 @@ public partial class User
     public string PasswordHash { get; set; } = null!;
 
     public UserRole Role { get; set; } = UserRole.Worker;
+
+    public decimal? CommissionPercent { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 
