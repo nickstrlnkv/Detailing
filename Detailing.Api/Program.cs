@@ -8,7 +8,7 @@ namespace Detailing.Api;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +21,7 @@ public class Program
         builder.Services.AddScoped<IClientService, ClientService>();
         builder.Services.AddScoped<IReportService, ReportService>();
         builder.Services.AddScoped<IUserService, UserService>();
+        builder.Services.AddScoped<DatabaseInitializationService>();
 
         builder.Services.AddControllers()
             .AddJsonOptions(options =>
@@ -52,6 +53,13 @@ public class Program
             });
 
         var app = builder.Build();
+
+        // Initialize database
+        using (var scope = app.Services.CreateScope())
+        {
+            var dbInitializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializationService>();
+            await dbInitializer.InitializeAsync();
+        }
 
         // Configure the HTTP request pipeline.
         if (app.Environment.IsDevelopment())

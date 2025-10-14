@@ -1,0 +1,156 @@
+using Detailing.Core.Data;
+using Detailing.Core.Entities;
+using Detailing.Core.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Detailing.Core.Services;
+
+public class DatabaseInitializationService
+{
+    private readonly DetailingDatabaseContext _context;
+    private readonly ILogger<DatabaseInitializationService> _logger;
+
+    public DatabaseInitializationService(
+        DetailingDatabaseContext context,
+        ILogger<DatabaseInitializationService> logger)
+    {
+        _context = context;
+        _logger = logger;
+    }
+
+    public async Task InitializeAsync()
+    {
+        try
+        {
+            // Проверяем, можем ли подключиться к базе данных
+            var canConnect = await _context.Database.CanConnectAsync();
+            
+            if (!canConnect)
+            {
+                _logger.LogError("Не удалось подключиться к базе данных");
+                return;
+            }
+
+            // Проверяем, существуют ли таблицы
+            var tablesExist = await CheckIfTablesExistAsync();
+
+            if (!tablesExist)
+            {
+                _logger.LogInformation("Таблицы не найдены. Создание базы данных...");
+                
+                // Создаем таблицы на основе моделей Entity Framework
+                var created = await _context.Database.EnsureCreatedAsync();
+                
+                if (created)
+                {
+                    _logger.LogInformation("Таблицы успешно созданы");
+                    
+                    // Создаем пользователя owner
+                    await CreateOwnerUserAsync();
+                }
+                else
+                {
+                    _logger.LogWarning("База данных уже существует");
+                }
+            }
+            else
+            {
+                _logger.LogInformation("База данных уже инициализирована");
+                
+                // Проверяем, есть ли пользователь owner
+                await CreateOwnerUserAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при инициализации базы данных");
+            throw;
+        }
+    }
+
+    private async Task<bool> CheckIfTablesExistAsync()
+    {
+        try
+        {
+            // Проверяем существование таблицы users
+            var usersTableExists = await _context.Users.AnyAsync();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private async Task CreateOwnerUserAsync()
+    {
+        try
+        {
+            // Проверяем, есть ли уже пользователь с ролью Owner
+            var ownerExists = await _context.Users
+                .AnyAsync(u => u.Role == UserRole.Owner);
+
+            if (ownerExists)
+            {
+                _logger.LogInformation("Пользователь Owner уже существует");
+                return;
+            }
+
+            // Генерируем случайный пароль
+            var password = GeneratePassword();
+
+            var owner = new User
+            {
+                Username = "owner",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+                Role = UserRole.Owner,
+                CommissionPercent = 0,
+                CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+            };
+
+            _context.Users.Add(owner);
+            await _context.SaveChangesAsync();
+
+            // Выводим пароль в консоль
+            _logger.LogWarning("╔════════════════════════════════════════════════════════╗");
+            _logger.LogWarning("║  СОЗДАН ПОЛЬЗОВАТЕЛЬ OWNER                             ║");
+            _logger.LogWarning("╠════════════════════════════════════════════════════════╣");
+            _logger.LogWarning($"║  Имя пользователя: owner                               ║");
+            _logger.LogWarning($"║  Пароль: {password,-45} ║");
+            _logger.LogWarning("╠════════════════════════════════════════════════════════╣");
+            _logger.LogWarning("║  СОХРАНИТЕ ЭТОТ ПАРОЛЬ! ОН БОЛЬШЕ НЕ БУДЕТ ПОКАЗАН!   ║");
+            _logger.LogWarning("╚════════════════════════════════════════════════════════╝");
+
+            Console.WriteLine();
+            Console.WriteLine("╔════════════════════════════════════════════════════════╗");
+            Console.WriteLine("║  СОЗДАН ПОЛЬЗОВАТЕЛЬ OWNER                             ║");
+            Console.WriteLine("╠════════════════════════════════════════════════════════╣");
+            Console.WriteLine($"║  Имя пользователя: owner                               ║");
+            Console.WriteLine($"║  Пароль: {password,-45} ║");
+            Console.WriteLine("╠════════════════════════════════════════════════════════╣");
+            Console.WriteLine("║  СОХРАНИТЕ ЭТОТ ПАРОЛЬ! ОН БОЛЬШЕ НЕ БУДЕТ ПОКАЗАН!   ║");
+            Console.WriteLine("╚════════════════════════════════════════════════════════╝");
+            Console.WriteLine();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Ошибка при создании пользователя Owner");
+            throw;
+        }
+    }
+
+    private string GeneratePassword()
+    {
+        const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+        var random = new Random();
+        var password = new char[12];
+        
+        for (int i = 0; i < password.Length; i++)
+        {
+            password[i] = chars[random.Next(chars.Length)];
+        }
+        
+        return new string(password);
+    }
+}
