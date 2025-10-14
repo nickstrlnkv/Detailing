@@ -88,8 +88,8 @@ export default function Clients() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Клиенты</h1>
-          <p className="text-gray-600 mt-1">Управление базой клиентов</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Клиенты</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Управление базой клиентов</p>
         </div>
         <button
           onClick={() => {
@@ -125,23 +125,23 @@ export default function Clients() {
           </div>
         ) : filteredClients.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500">Клиенты не найдены</p>
+            <p className="text-gray-500 dark:text-gray-400">Клиенты не найдены</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Клиент
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Контакты
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Автомобиль
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата добавления
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -149,15 +149,15 @@ export default function Clients() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredClients.map((client) => (
-                  <tr key={client.id} className="hover:bg-gray-50">
+                  <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">{client.name}</div>
+                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{client.name}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {client.phoneNumber && (
-                        <div className="flex items-center text-sm text-gray-500">
+                        <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
                           <Phone className="h-4 w-4 mr-1" />
                           {client.phoneNumber}
                         </div>
@@ -166,12 +166,12 @@ export default function Clients() {
                     <td className="px-6 py-4">
                       {(client.carManufacturer || client.carModel || client.vehicleRegistrationPlate) && (
                         <div className="text-sm">
-                          <div className="flex items-center text-gray-900">
+                          <div className="flex items-center text-gray-900 dark:text-gray-100">
                             <Car className="h-4 w-4 mr-1" />
                             {client.carManufacturer} {client.carModel}
                           </div>
                           {client.vehicleRegistrationPlate && (
-                            <div className="text-gray-500 text-xs mt-1">
+                            <div className="text-gray-500 dark:text-gray-400 text-xs mt-1">
                               {client.vehicleRegistrationPlate}
                               {client.carColor && ` • ${client.carColor}`}
                             </div>
@@ -179,7 +179,7 @@ export default function Clients() {
                         </div>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {client.createdAt ? format(new Date(client.createdAt), 'dd.MM.yyyy', { locale: ru }) : '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
@@ -207,10 +207,10 @@ export default function Clients() {
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-900">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
                   {editingClient ? 'Редактировать клиента' : 'Добавить клиента'}
                 </h2>
                 <button
@@ -218,7 +218,7 @@ export default function Clients() {
                     setIsModalOpen(false);
                     setEditingClient(null);
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -226,7 +226,7 @@ export default function Clients() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Имя клиента *
                   </label>
                   <input
@@ -236,11 +236,12 @@ export default function Clients() {
                     required
                     defaultValue={editingClient?.name}
                     className="input w-full"
+                    placeholder="Иван Иванов"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Телефон
                   </label>
                   <input
@@ -249,12 +250,13 @@ export default function Clients() {
                     type="tel"
                     defaultValue={editingClient?.phoneNumber}
                     className="input w-full"
+                    placeholder="+7 (999) 123-45-67"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="carManufacturer" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="carManufacturer" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Марка авто
                     </label>
                     <input
@@ -263,11 +265,12 @@ export default function Clients() {
                       type="text"
                       defaultValue={editingClient?.carManufacturer}
                       className="input w-full"
+                      placeholder="Toyota"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="carModel" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="carModel" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Модель авто
                     </label>
                     <input
@@ -276,13 +279,14 @@ export default function Clients() {
                       type="text"
                       defaultValue={editingClient?.carModel}
                       className="input w-full"
+                      placeholder="Camry"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="carColor" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="carColor" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Цвет авто
                     </label>
                     <input
@@ -291,11 +295,12 @@ export default function Clients() {
                       type="text"
                       defaultValue={editingClient?.carColor}
                       className="input w-full"
+                      placeholder="Черный"
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="vehicleRegistrationPlate" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="vehicleRegistrationPlate" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Гос. номер
                     </label>
                     <input
@@ -304,6 +309,7 @@ export default function Clients() {
                       type="text"
                       defaultValue={editingClient?.vehicleRegistrationPlate}
                       className="input w-full"
+                      placeholder="А1В23БВ777"
                     />
                   </div>
                 </div>

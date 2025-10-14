@@ -244,8 +244,8 @@ export default function Orders() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Заказы</h1>
-          <p className="text-gray-600 mt-1">Управление заказами</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Заказы</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Управление заказами</p>
         </div>
         <button 
           onClick={() => setIsModalOpen(true)}
@@ -260,36 +260,36 @@ export default function Orders() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="card">
           <div className="flex items-center">
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <ShoppingCart className="h-6 w-6 text-blue-600" />
+            <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
+              <ShoppingCart className="h-6 w-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Всего заказов</p>
-              <p className="text-2xl font-bold text-gray-900">{totalStats.total}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Всего заказов</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{totalStats.total}</p>
             </div>
           </div>
         </div>
 
         <div className="card">
           <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-lg">
-              <DollarSign className="h-6 w-6 text-green-600" />
+            <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
+              <DollarSign className="h-6 w-6 text-green-600 dark:text-green-400" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Общая сумма</p>
-              <p className="text-2xl font-bold text-gray-900">₽{totalStats.totalAmount.toLocaleString()}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Общая сумма</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">₽{totalStats.totalAmount.toLocaleString()}</p>
             </div>
           </div>
         </div>
 
         <div className="card">
           <div className="flex items-center">
-            <div className="p-3 bg-purple-100 rounded-lg">
-              <DollarSign className="h-6 w-6 text-purple-600" />
+            <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-lg">
+              <DollarSign className="h-6 w-6 text-purple-600 dark:text-purple-400" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Общая прибыль</p>
-              <p className="text-2xl font-bold text-gray-900">₽{totalStats.totalProfit.toLocaleString()}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Общая прибыль</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">₽{totalStats.totalProfit.toLocaleString()}</p>
             </div>
           </div>
         </div>
@@ -332,29 +332,29 @@ export default function Orders() {
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500">Заказы не найдены</p>
+            <p className="text-gray-500 dark:text-gray-400">Заказы не найдены</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     № Заказа
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Клиент / Машина
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Сумма
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Прибыль
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Статус
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -362,20 +362,20 @@ export default function Orders() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-gray-50">
+                  <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">#{order.id}</div>
+                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">#{order.id}</div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex flex-col">
-                        <div className="flex items-center text-sm font-medium text-gray-900">
+                        <div className="flex items-center text-sm font-medium text-gray-900 dark:text-gray-100">
                           <User className="h-4 w-4 mr-2 text-gray-400" />
                           {order.clientName || `ID: ${order.clientId}`}
                         </div>
                         {(order.carManufacturer || order.vehicleRegistrationPlate) && (
-                          <div className="text-xs text-gray-500 mt-1 ml-6">
+                          <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-6">
                             {order.carManufacturer && order.carModel 
                               ? `${order.carManufacturer} ${order.carModel}` 
                               : order.carManufacturer || ''}
@@ -385,15 +385,15 @@ export default function Orders() {
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="flex items-center text-sm text-gray-500">
+                      <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
                         <Calendar className="h-4 w-4 mr-2" />
                         {order.orderDate ? format(new Date(order.orderDate), 'dd.MM.yyyy', { locale: ru }) : '-'}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                       ₽{order.totalAmount.toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
                       ₽{order.profit.toLocaleString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -430,13 +430,13 @@ export default function Orders() {
       {/* Create Order Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-900">Создать заказ</h2>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Создать заказ</h2>
                 <button
                   onClick={resetModal}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -488,7 +488,7 @@ export default function Orders() {
               >
                 {/* Client Section */}
                 <div className="border-b pb-4">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Клиент</h3>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Клиент</h3>
                   
                   {!isNewClient ? (
                     <div className="space-y-3">
@@ -505,7 +505,7 @@ export default function Orders() {
                         
                         {/* Выпадающий список клиентов */}
                         {clientSearchQuery && (
-                          <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                          <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                             {filteredClients.length > 0 ? (
                               filteredClients.map((client) => (
                                 <button
@@ -517,11 +517,11 @@ export default function Orders() {
                                       `${client.name}${client.phoneNumber ? ` (${client.phoneNumber})` : ''}${client.vehicleRegistrationPlate ? ` - ${client.vehicleRegistrationPlate}` : ''}`
                                     );
                                   }}
-                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors"
+                                  className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-600 border-b border-gray-100 dark:border-gray-600 last:border-b-0 transition-colors"
                                 >
                                   <div className="flex flex-col">
-                                    <span className="font-medium text-gray-900">{client.name}</span>
-                                    <div className="flex flex-wrap gap-2 mt-1 text-sm text-gray-600">
+                                    <span className="font-medium text-gray-900 dark:text-gray-100">{client.name}</span>
+                                    <div className="flex flex-wrap gap-2 mt-1 text-sm text-gray-600 dark:text-gray-400">
                                       {client.phoneNumber && (
                                         <span>📞 {client.phoneNumber}</span>
                                       )}
@@ -529,7 +529,7 @@ export default function Orders() {
                                         <span>🚗 {client.carManufacturer} {client.carModel}</span>
                                       )}
                                       {client.vehicleRegistrationPlate && (
-                                        <span className="font-mono bg-gray-100 px-2 py-0.5 rounded">
+                                        <span className="font-mono bg-gray-100 dark:bg-gray-600 px-2 py-0.5 rounded">
                                           {client.vehicleRegistrationPlate}
                                         </span>
                                       )}
@@ -538,7 +538,7 @@ export default function Orders() {
                                 </button>
                               ))
                             ) : (
-                              <div className="px-4 py-3 text-sm text-gray-500 text-center">
+                              <div className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">
                                 Клиенты не найдены
                               </div>
                             )}
@@ -548,13 +548,13 @@ export default function Orders() {
                       
                       {/* Показываем выбранного клиента */}
                       {selectedClientId && !clientSearchQuery && (
-                        <div className="bg-primary-50 border border-primary-200 rounded-lg p-3">
+                        <div className="bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800 rounded-lg p-3">
                           <div className="flex items-center justify-between">
                             <div>
-                              <p className="text-sm font-medium text-primary-900">
+                              <p className="text-sm font-medium text-primary-900 dark:text-primary-300">
                                 Выбран клиент: {clients.find(c => c.id === selectedClientId)?.name}
                               </p>
-                              <p className="text-xs text-primary-700 mt-1">
+                              <p className="text-xs text-primary-700 dark:text-primary-400 mt-1">
                                 {clients.find(c => c.id === selectedClientId)?.phoneNumber}
                                 {clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate && 
                                   ` • ${clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate}`
@@ -582,7 +582,7 @@ export default function Orders() {
                           setClientSearchQuery('');
                           setSelectedClientId(null);
                         }}
-                        className="btn btn-secondary w-full"
+                        className="w-full px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center justify-center"
                       >
                         <UserPlus className="h-4 w-4 mr-2" />
                         Добавить нового клиента
@@ -590,13 +590,13 @@ export default function Orders() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-3">
-                        <p className="text-sm text-blue-800">Заполните данные нового клиента</p>
+                      <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3 mb-3">
+                        <p className="text-sm text-blue-800 dark:text-blue-300">Заполните данные нового клиента</p>
                       </div>
                       
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             Имя клиента *
                           </label>
                           <input
@@ -609,7 +609,7 @@ export default function Orders() {
                         </div>
                         
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             Телефон
                           </label>
                           <input
@@ -621,7 +621,7 @@ export default function Orders() {
                         </div>
                         
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             Марка авто
                           </label>
                           <input
@@ -633,7 +633,7 @@ export default function Orders() {
                         </div>
                         
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             Модель авто
                           </label>
                           <input
@@ -645,7 +645,7 @@ export default function Orders() {
                         </div>
                         
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             Цвет авто
                           </label>
                           <input
@@ -657,7 +657,7 @@ export default function Orders() {
                         </div>
                         
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                             Гос. номер
                           </label>
                           <input
@@ -694,11 +694,11 @@ export default function Orders() {
                     {/* Services Section */}
                     <div className="border-b pb-4">
                       <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-lg font-semibold text-gray-900">Услуги</h3>
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Услуги</h3>
                         <button
                           type="button"
                           onClick={addService}
-                          className="btn btn-secondary btn-sm"
+                          className="px-3 py-1.5 bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center text-sm"
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Добавить услугу
@@ -706,13 +706,13 @@ export default function Orders() {
                       </div>
 
                       {orderServices.length === 0 ? (
-                        <div className="text-center py-4 text-gray-500">
+                        <div className="text-center py-4 text-gray-500 dark:text-gray-400">
                           Добавьте услуги для заказа
                         </div>
                       ) : (
                         <div className="space-y-3">
                           {orderServices.map((item, index) => (
-                            <div key={index} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                            <div key={index} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                               <div className="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div className="md:col-span-2">
                                   <select
@@ -771,7 +771,7 @@ export default function Orders() {
 
                     {/* Workers Section */}
                     <div className="border-b pb-4">
-                      <h3 className="text-lg font-semibold text-gray-900 mb-4">Работники (необязательно)</h3>
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Работники (необязательно)</h3>
                       
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                         {users.map((user) => (
@@ -779,8 +779,8 @@ export default function Orders() {
                             key={user.id}
                             className={`flex flex-col p-3 border rounded-lg cursor-pointer transition-colors ${
                               selectedWorkers.includes(user.id)
-                                ? 'bg-primary-50 border-primary-500'
-                                : 'bg-white border-gray-300 hover:bg-gray-50'
+                                ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-500 dark:border-primary-600'
+                                : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'
                             }`}
                           >
                             <div className="flex items-center">
@@ -791,15 +791,15 @@ export default function Orders() {
                                 className="mr-2"
                               />
                               <div className="flex items-center flex-1">
-                                <User className="h-4 w-4 mr-2 text-gray-400" />
-                                <span className="text-sm font-medium">{user.username}</span>
+                                <User className="h-4 w-4 mr-2 text-gray-400 dark:text-gray-500" />
+                                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{user.username}</span>
                               </div>
                               {selectedWorkers.includes(user.id) && (
-                                <Check className="h-4 w-4 text-primary-600" />
+                                <Check className="h-4 w-4 text-primary-600 dark:text-primary-400" />
                               )}
                             </div>
                             {user.commissionPercent !== undefined && user.commissionPercent !== null && user.commissionPercent > 0 && (
-                              <div className="mt-1 ml-6 text-xs text-gray-500">
+                              <div className="mt-1 ml-6 text-xs text-gray-500 dark:text-gray-400">
                                 Процент: {user.commissionPercent}%
                               </div>
                             )}

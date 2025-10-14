@@ -26,8 +26,30 @@ export default function Settings() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [clickCount, setClickCount] = useState(0);
+  const [showSecret, setShowSecret] = useState(false);
+  const [clickTimeout, setClickTimeout] = useState<number | null>(null);
   const queryClient = useQueryClient();
   const { username: currentUsername, role: currentRole } = useAuthStore();
+
+  const handleVersionClick = () => {
+    if (clickTimeout) {
+      clearTimeout(clickTimeout);
+    }
+
+    const newCount = clickCount + 1;
+    setClickCount(newCount);
+
+    if (newCount === 10) {
+      setShowSecret(true);
+      setClickCount(0);
+    } else {
+      const timeout = window.setTimeout(() => {
+        setClickCount(0);
+      }, 1000);
+      setClickTimeout(timeout);
+    }
+  };
 
   const { data: users = [], isLoading } = useQuery<UserType[]>({
     queryKey: ['users'],
@@ -112,8 +134,8 @@ export default function Settings() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Настройки</h1>
-          <p className="text-gray-600 mt-1">Управление пользователями и системой</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Настройки</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Управление пользователями и системой</p>
         </div>
         {canManageUsers && (
           <button
@@ -130,14 +152,14 @@ export default function Settings() {
       </div>
 
       {/* Current user info */}
-      <div className="card bg-primary-50 border-primary-200">
+      <div className="card bg-primary-50 dark:bg-primary-900/20 border-primary-200 dark:border-primary-800">
         <div className="flex items-center">
-          <div className="p-3 bg-primary-100 rounded-lg">
-            <User className="h-6 w-6 text-primary-600" />
+          <div className="p-3 bg-primary-100 dark:bg-primary-800 rounded-lg">
+            <User className="h-6 w-6 text-primary-600 dark:text-primary-400" />
           </div>
           <div className="ml-4">
-            <p className="text-sm font-medium text-gray-600">Текущий пользователь</p>
-            <p className="text-lg font-bold text-gray-900">{currentUsername}</p>
+            <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Текущий пользователь</p>
+            <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{currentUsername}</p>
             <span className={`inline-block mt-1 px-2 py-1 text-xs font-medium rounded-full ${roleColors[currentRole as UserRole]}`}>
               {roleLabels[currentRole as UserRole]}
             </span>
@@ -147,30 +169,30 @@ export default function Settings() {
 
       {/* Users list */}
       <div className="card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Пользователи системы</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Пользователи системы</h2>
         {isLoading ? (
           <div className="text-center py-8">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
           </div>
         ) : users.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500">Пользователи не найдены</p>
+            <p className="text-gray-500 dark:text-gray-400">Пользователи не найдены</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Пользователь
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Роль
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Процент от прибыли
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата создания
                   </th>
                   {canManageUsers && (
@@ -180,13 +202,13 @@ export default function Settings() {
                   )}
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {users.map((user) => (
-                  <tr key={user.id} className="hover:bg-gray-50">
+                  <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
-                        <User className="h-5 w-5 text-gray-400 mr-3" />
-                        <div className="text-sm font-medium text-gray-900">
+                        <User className="h-5 w-5 text-gray-400 dark:text-gray-500 mr-3" />
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
                           {user.username}
                           {user.username === currentUsername && (
                             <span className="ml-2 text-xs text-primary-600">(Вы)</span>
@@ -199,12 +221,12 @@ export default function Settings() {
                         {roleLabels[user.role]}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                       {user.commissionPercent !== undefined && user.commissionPercent !== null 
                         ? `${user.commissionPercent}%` 
                         : '-'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {user.createdAt ? format(new Date(user.createdAt), 'dd.MM.yyyy HH:mm', { locale: ru }) : '-'}
                     </td>
                     {canManageUsers && (
@@ -235,30 +257,65 @@ export default function Settings() {
 
       {/* System info */}
       <div className="card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Информация о системе</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Информация о системе</h2>
         <div className="space-y-3 text-sm">
-          <div className="flex justify-between">
-            <span className="text-gray-600">Версия системы:</span>
-            <span className="font-medium text-gray-900">0.0.1</span>
+          <div 
+            className="flex justify-between cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 rounded transition-colors"
+            onClick={handleVersionClick}
+          >
+            <span className="text-gray-600 dark:text-gray-400">Версия системы:</span>
+            <span className="font-medium text-gray-900 dark:text-gray-100">1.0.0</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">Всего пользователей:</span>
-            <span className="font-medium text-gray-900">{users.length}</span>
+            <span className="text-gray-600 dark:text-gray-400">Всего пользователей:</span>
+            <span className="font-medium text-gray-900 dark:text-gray-100">{users.length}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-gray-600">API статус:</span>
-            <span className="font-medium text-green-600">Активен</span>
+            <span className="text-gray-600 dark:text-gray-400">API статус:</span>
+            <span className="font-medium text-green-600 dark:text-green-400">Активен</span>
           </div>
         </div>
       </div>
 
+      {/* Secret Message Alert */}
+      {showSecret && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 relative animate-fade-in">
+            <button
+              onClick={() => setShowSecret(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <div className="text-center">
+              <div className="mb-4">
+                <span className="text-4xl">💝</span>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
+                Hidden in the backlog
+              </h3>
+              <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
+                Код писал, кофе пил, каждую деталь делал с мыслью о тебе, З. 
+                Создавал порядок для бизнеса, а в сердце всё равно хаос.
+              </p>
+              <button
+                onClick={() => setShowSecret(false)}
+                className="mt-6 btn btn-primary w-full"
+              >
+                ❤️ Забыть
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-900">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
                   {editingUser ? 'Редактировать пользователя' : 'Добавить пользователя'}
                 </h2>
                 <button
@@ -266,7 +323,7 @@ export default function Settings() {
                     setIsModalOpen(false);
                     setEditingUser(null);
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -274,7 +331,7 @@ export default function Settings() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="username" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Имя пользователя *
                   </label>
                   <input
@@ -288,7 +345,7 @@ export default function Settings() {
                 </div>
 
                 <div>
-                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Пароль {editingUser && '(оставьте пустым, чтобы не менять)'}
                   </label>
                   <div className="relative">
@@ -302,7 +359,7 @@ export default function Settings() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                     >
                       {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                     </button>
@@ -310,7 +367,7 @@ export default function Settings() {
                 </div>
 
                 <div>
-                  <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="role" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Роль *
                   </label>
                   <select
@@ -329,7 +386,7 @@ export default function Settings() {
                 </div>
 
                 <div>
-                  <label htmlFor="commissionPercent" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="commissionPercent" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Процент от прибыли (%)
                   </label>
                   <input
@@ -343,7 +400,7 @@ export default function Settings() {
                     className="input w-full"
                     placeholder="0"
                   />
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                     Процент от чистой прибыли заказа, который получит работник
                   </p>
                 </div>

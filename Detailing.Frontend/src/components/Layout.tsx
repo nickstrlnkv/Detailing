@@ -8,12 +8,16 @@ import {
   ShoppingCart, 
   Package, 
   Settings,
+  Info,
   LogOut,
   Menu,
-  X
+  X,
+  Moon,
+  Sun
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
-import { useState } from 'react';
+import { useThemeStore } from '../store/themeStore';
+import { useState, useEffect } from 'react';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -27,28 +31,34 @@ const navigation = [
   { name: 'Заказы', href: '/orders', icon: ShoppingCart },
   { name: 'Инвентарь', href: '/inventory', icon: Package },
   { name: 'Настройки', href: '/settings', icon: Settings },
+  { name: 'О приложении', href: '/about', icon: Info },
 ];
 
 export default function Layout({ children }: LayoutProps) {
   const { isAuthenticated, username, role, logout } = useAuthStore();
+  const { isDarkMode, toggleTheme, initializeTheme } = useThemeStore();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    initializeTheme();
+  }, [initializeTheme]);
 
   if (!isAuthenticated) {
     return <>{children}</>;
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
       {/* Mobile sidebar */}
       <div className={`fixed inset-0 z-50 lg:hidden ${sidebarOpen ? 'block' : 'hidden'}`}>
         <div className="fixed inset-0 bg-gray-600 bg-opacity-75" onClick={() => setSidebarOpen(false)} />
-        <div className="fixed inset-y-0 left-0 flex w-64 flex-col bg-white">
+        <div className="fixed inset-y-0 left-0 flex w-64 flex-col bg-white dark:bg-gray-800">
           <div className="flex h-16 items-center justify-between px-4">
-            <h1 className="text-xl font-bold text-primary-600">Детейлинг центр</h1>
+            <h1 className="text-xl font-bold text-primary-600 dark:text-primary-400">Детейлинг центр</h1>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="text-gray-400 hover:text-gray-600"
+              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
             >
               <X className="h-6 w-6" />
             </button>
@@ -64,8 +74,8 @@ export default function Layout({ children }: LayoutProps) {
                       onClick={() => setSidebarOpen(false)}
                       className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
                         isActive
-                          ? 'bg-primary-100 text-primary-700'
-                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                          ? 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300'
+                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-100'
                       }`}
                     >
                       <item.icon className="mr-3 h-5 w-5" />
@@ -81,9 +91,9 @@ export default function Layout({ children }: LayoutProps) {
 
       {/* Desktop sidebar */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
-        <div className="flex flex-col flex-grow bg-white border-r border-gray-200">
+        <div className="flex flex-col flex-grow bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700">
           <div className="flex h-16 items-center px-4">
-            <h1 className="text-xl font-bold text-primary-600">13 Детейлинг</h1>
+            <h1 className="text-xl font-bold text-primary-600 dark:text-primary-400">13 Детейлинг</h1>
           </div>
           <nav className="flex-1 px-4 py-4">
             <ul className="space-y-2">
@@ -95,8 +105,8 @@ export default function Layout({ children }: LayoutProps) {
                       to={item.href}
                       className={`flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
                         isActive
-                          ? 'bg-primary-100 text-primary-700'
-                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                          ? 'bg-primary-100 text-primary-700 dark:bg-primary-900 dark:text-primary-300'
+                          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-gray-100'
                       }`}
                     >
                       <item.icon className="mr-3 h-5 w-5" />
@@ -107,15 +117,27 @@ export default function Layout({ children }: LayoutProps) {
               })}
             </ul>
           </nav>
-          <div className="border-t border-gray-200 p-4">
+          <div className="border-t border-gray-200 dark:border-gray-700 p-4 space-y-3">
+            <button
+              onClick={toggleTheme}
+              className="w-full flex items-center justify-between px-3 py-2 text-sm font-medium rounded-lg transition-colors text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+              title={isDarkMode ? 'Светлая тема' : 'Темная тема'}
+            >
+              <span>Тема</span>
+              {isDarkMode ? (
+                <Moon className="h-5 w-5" />
+              ) : (
+                <Sun className="h-5 w-5" />
+              )}
+            </button>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-900">{username}</p>
-                <p className="text-xs text-gray-500">{role}</p>
+                <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{username}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400">{role}</p>
               </div>
               <button
                 onClick={logout}
-                className="text-gray-400 hover:text-gray-600"
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 title="Выйти"
               >
                 <LogOut className="h-5 w-5" />
@@ -128,16 +150,16 @@ export default function Layout({ children }: LayoutProps) {
       {/* Main content */}
       <div className="lg:pl-64">
         {/* Top bar */}
-        <div className="sticky top-0 z-40 bg-white border-b border-gray-200">
+        <div className="sticky top-0 z-40 bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
           <div className="flex h-16 items-center justify-between px-4">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="text-gray-500 hover:text-gray-600 lg:hidden"
+              className="text-gray-500 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-300 lg:hidden"
             >
               <Menu className="h-6 w-6" />
             </button>
             <div className="flex items-center space-x-4">
-              <span className="text-sm text-gray-500">
+              <span className="text-sm text-gray-500 dark:text-gray-400">
                 Добро пожаловать, {username}
               </span>
             </div>

@@ -1,4 +1,4 @@
-﻿using Detailing.Core.Data;
+using Detailing.Core.Data;
 using Detailing.Core.DTOs.Reports;
 using Detailing.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +22,7 @@ public class ReportService : IReportService
             .Select(g => new
             {
                 TotalRevenue = g.Sum(o => o.TotalAmount ?? 0),
+                TotalProfit = g.Sum(o => o.Profit ?? 0),
                 TotalOrders = g.Count()
             })
             .FirstOrDefaultAsync();
@@ -29,6 +30,7 @@ public class ReportService : IReportService
         return new RevenueReportDto
         {
             TotalRevenue = stats?.TotalRevenue ?? 0,
+            TotalProfit = stats?.TotalProfit ?? 0,
             TotalOrders = stats?.TotalOrders ?? 0,
             StartDate = startDate,
             EndDate = endDate
@@ -52,5 +54,26 @@ public class ReportService : IReportService
             .ToListAsync();
 
         return serviceStats;
+    }
+
+    public async Task<List<WorkerStatsDto>> GetWorkerStatsAsync(DateTime startDate, DateTime endDate)
+    {
+        var workerStats = await _context.Set<Entities.OrderWorker>()
+            .Include(ow => ow.User)
+            .Include(ow => ow.Order)
+            .Where(ow => ow.Order.OrderDate >= startDate && ow.Order.OrderDate <= endDate)
+            .GroupBy(ow => new { ow.UserId, ow.User.Username, ow.User.Role })
+            .Select(g => new WorkerStatsDto
+            {
+                UserId = g.Key.UserId,
+                Username = g.Key.Username,
+                Role = g.Key.Role.ToString(),
+                OrdersCompleted = g.Count(),
+                TotalEarned = g.Sum(ow => ow.EarnedAmount ?? 0)
+            })
+            .OrderByDescending(w => w.TotalEarned)
+            .ToListAsync();
+
+        return workerStats ?? new List<WorkerStatsDto>();
     }
 }

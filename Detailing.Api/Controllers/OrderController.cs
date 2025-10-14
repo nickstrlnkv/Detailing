@@ -2,11 +2,13 @@ using Detailing.Core.DTOs;
 using Detailing.Core.DTOs.Order;
 using Detailing.Core.Entities;
 using Detailing.Core.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 namespace Detailing.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class OrderController : ControllerBase
 {
     private readonly IOrderService _service;

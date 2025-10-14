@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Detailing.Core.Interfaces;
 using Detailing.Core.DTOs.Reports;
 
@@ -6,6 +7,7 @@ namespace Detailing.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ReportController : ControllerBase
 {
     private readonly IReportService _reportService;
@@ -72,6 +74,37 @@ public class ReportController : ControllerBase
         catch (Exception ex)
         {
             return StatusCode(500, $"Ошибка при получении статистики услуг: {ex.Message}");
+        }
+    }
+
+    #endregion
+
+    #region Worker Reports
+
+    /// <summary>
+    /// Получить статистику работников за период
+    /// </summary>
+    /// <param name="startDate">Начальная дата</param>
+    /// <param name="endDate">Конечная дата</param>
+    /// <returns>Статистика работников за период</returns>
+    [HttpGet("workers")]
+    public async Task<ActionResult<List<WorkerStatsDto>>> GetWorkerStats(
+        [FromQuery] DateTime startDate, 
+        [FromQuery] DateTime endDate)
+    {
+        try
+        {
+            if (startDate > endDate)
+            {
+                return BadRequest("Начальная дата не может быть больше конечной даты");
+            }
+
+            var workers = await _reportService.GetWorkerStatsAsync(startDate, endDate);
+            return Ok(workers);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Ошибка при получении статистики работников: {ex.Message}");
         }
     }
 

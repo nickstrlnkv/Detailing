@@ -98,8 +98,8 @@ export default function Inventory() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Инвентарь</h1>
-          <p className="text-gray-600 mt-1">Управление складом и материалами</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Инвентарь</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Управление складом и материалами</p>
         </div>
         <button
           onClick={() => {
@@ -117,36 +117,36 @@ export default function Inventory() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="card">
           <div className="flex items-center">
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <Package className="h-6 w-6 text-blue-600" />
+            <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
+              <Package className="h-6 w-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Всего позиций</p>
-              <p className="text-2xl font-bold text-gray-900">{items.length}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Всего позиций</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{items.length}</p>
             </div>
           </div>
         </div>
 
         <div className="card">
           <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-lg">
-              <Package className="h-6 w-6 text-green-600" />
+            <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
+              <Package className="h-6 w-6 text-green-600 dark:text-green-400" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Общая стоимость</p>
-              <p className="text-2xl font-bold text-gray-900">₽{totalValue.toLocaleString()}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Общая стоимость</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">₽{totalValue.toLocaleString()}</p>
             </div>
           </div>
         </div>
 
         <div className="card">
           <div className="flex items-center">
-            <div className="p-3 bg-orange-100 rounded-lg">
-              <AlertTriangle className="h-6 w-6 text-orange-600" />
+            <div className="p-3 bg-orange-100 dark:bg-orange-900 rounded-lg">
+              <AlertTriangle className="h-6 w-6 text-orange-600 dark:text-orange-400" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Низкий остаток</p>
-              <p className="text-2xl font-bold text-gray-900">{lowStockItems.length}</p>
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Низкий остаток</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{lowStockItems.length}</p>
             </div>
           </div>
         </div>
@@ -154,12 +154,12 @@ export default function Inventory() {
 
       {/* Low stock warning */}
       {lowStockItems.length > 0 && (
-        <div className="card bg-orange-50 border-orange-200">
+        <div className="card bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800">
           <div className="flex items-start">
-            <AlertTriangle className="h-5 w-5 text-orange-600 mt-0.5" />
+            <AlertTriangle className="h-5 w-5 text-orange-600 dark:text-orange-400 mt-0.5" />
             <div className="ml-3">
-              <h3 className="text-sm font-medium text-orange-800">Товары с низким остатком</h3>
-              <div className="mt-2 text-sm text-orange-700">
+              <h3 className="text-sm font-medium text-orange-800 dark:text-orange-300">Товары с низким остатком</h3>
+              <div className="mt-2 text-sm text-orange-700 dark:text-orange-300">
                 <ul className="list-disc list-inside space-y-1">
                   {lowStockItems.slice(0, 5).map((item) => (
                     <li key={item.id}>
@@ -198,29 +198,29 @@ export default function Inventory() {
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500">Товары не найдены</p>
+            <p className="text-gray-500 dark:text-gray-400">Товары не найдены</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Название
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Количество
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Единица
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Цена за ед.
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Общая стоимость
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата добавления
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -228,19 +228,19 @@ export default function Inventory() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {filteredItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50">
+                  <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4">
                       <div className="flex items-center">
-                        <Package className="h-5 w-5 text-gray-400 mr-3" />
-                        <div className="text-sm font-medium text-gray-900">{item.name}</div>
+                        <Package className="h-5 w-5 text-gray-400 dark:text-gray-500 mr-3" />
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{item.name}</div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div
                         className={`text-sm font-medium ${
-                          item.quantity < 10 ? 'text-orange-600' : 'text-gray-900'
+                          item.quantity < 10 ? 'text-orange-600 dark:text-orange-400' : 'text-gray-900 dark:text-gray-100'
                         }`}
                       >
                         {item.quantity}
@@ -249,10 +249,10 @@ export default function Inventory() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       {unitTypeLabels[item.unit] || item.unit}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                       ₽{item.costPrice.toLocaleString()}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
                       ₽{(item.quantity * item.costPrice).toLocaleString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -283,10 +283,10 @@ export default function Inventory() {
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-900">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
                   {editingItem ? 'Редактировать товар' : 'Добавить товар'}
                 </h2>
                 <button
@@ -294,7 +294,7 @@ export default function Inventory() {
                     setIsModalOpen(false);
                     setEditingItem(null);
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -302,7 +302,7 @@ export default function Inventory() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Название товара *
                   </label>
                   <input
@@ -318,7 +318,7 @@ export default function Inventory() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="quantity" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="quantity" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Количество *
                     </label>
                     <input
@@ -335,7 +335,7 @@ export default function Inventory() {
                   </div>
 
                   <div>
-                    <label htmlFor="unit" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="unit" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Единица измерения *
                     </label>
                     <select
@@ -356,7 +356,7 @@ export default function Inventory() {
                 </div>
 
                 <div>
-                  <label htmlFor="costPrice" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="costPrice" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Цена за единицу (₽) *
                   </label>
                   <input

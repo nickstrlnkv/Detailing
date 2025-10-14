@@ -20,6 +20,7 @@ export interface AuthResponse {
 // Report Types
 export interface RevenueReport {
   totalRevenue: number;
+  totalProfit: number;
   totalOrders: number;
   startDate: string;
   endDate: string;
@@ -29,6 +30,15 @@ export interface ServiceStats {
   serviceName: string;
   ordersCount: number;
   totalRevenue: number;
+}
+
+export interface WorkerStats {
+  userId: number;
+  username: string;
+  role: string;
+  ordersCompleted: number;
+  totalEarned: number;
+  averageEarningPerOrder: number;
 }
 
 // Client Types

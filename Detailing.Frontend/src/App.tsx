@@ -11,6 +11,7 @@ import Services from './pages/Services';
 import Orders from './pages/Orders';
 import Inventory from './pages/Inventory';
 import Settings from './pages/Settings';
+import About from './pages/About';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -45,6 +46,7 @@ function App() {
             <Route path="/orders" element={<Orders />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/about" element={<About />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>

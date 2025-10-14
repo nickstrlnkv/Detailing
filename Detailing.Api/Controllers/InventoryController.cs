@@ -1,13 +1,15 @@
-﻿using Detailing.Core.Data;
+using Detailing.Core.Data;
 using Detailing.Core.DTOs.Inventory;
 using Detailing.Core.Enums;
 using Detailing.Core.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Detailing.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class InventoryController : ControllerBase
 {
     private readonly InventoryService _inventoryService;

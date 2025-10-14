@@ -1,14 +1,16 @@
-﻿using Detailing.Core.DTOs;
+using Detailing.Core.DTOs;
 using Detailing.Core.DTOs.Client;
 using Detailing.Core.Entities;
 using Detailing.Core.Interfaces;
 using Detailing.Core.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Detailing.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ClientController : ControllerBase
 {
     private readonly IClientService _clientService;

@@ -70,14 +70,14 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-gray-600 mt-1">Обзор деятельности 13 Детейлинг</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Dashboard</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Обзор деятельности 13 Детейлинг</p>
         </div>
         
         {/* Date range selector */}
         <div className="flex items-center space-x-4 mt-4 sm:mt-0">
           <div className="flex items-center space-x-2">
-            <label htmlFor="startDate" className="text-sm font-medium text-gray-700">
+            <label htmlFor="startDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">
               С:
             </label>
             <input
@@ -89,7 +89,7 @@ export default function Dashboard() {
             />
           </div>
           <div className="flex items-center space-x-2">
-            <label htmlFor="endDate" className="text-sm font-medium text-gray-700">
+            <label htmlFor="endDate" className="text-sm font-medium text-gray-700 dark:text-gray-300">
               По:
             </label>
             <input
@@ -112,11 +112,11 @@ export default function Dashboard() {
                 <stat.icon className="h-6 w-6 text-white" />
               </div>
               <div className="ml-4 flex-1">
-                <p className="text-sm font-medium text-gray-600">{stat.name}</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{stat.name}</p>
                 {stat.loading ? (
-                  <div className="h-6 w-16 bg-gray-200 rounded animate-pulse mt-1"></div>
+                  <div className="h-6 w-16 bg-gray-200 dark:bg-gray-700 rounded animate-pulse mt-1"></div>
                 ) : (
-                  <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">{stat.value}</p>
                 )}
               </div>
             </div>
@@ -127,13 +127,13 @@ export default function Dashboard() {
       {/* Top services */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Топ услуг</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Топ услуг</h3>
           {serviceStatsLoading ? (
             <div className="space-y-3">
               {[...Array(5)].map((_, i) => (
                 <div key={i} className="flex items-center space-x-3">
-                  <div className="h-4 w-4 bg-gray-200 rounded animate-pulse"></div>
-                  <div className="h-4 bg-gray-200 rounded animate-pulse flex-1"></div>
+                  <div className="h-4 w-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse"></div>
+                  <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded animate-pulse flex-1"></div>
                 </div>
               ))}
             </div>
@@ -142,16 +142,16 @@ export default function Dashboard() {
               {topServices.map((service: any, index: number) => (
                 <div key={service.serviceName} className="flex items-center justify-between">
                   <div className="flex items-center space-x-3">
-                    <div className="flex-shrink-0 w-6 h-6 bg-primary-100 rounded-full flex items-center justify-center">
-                      <span className="text-xs font-medium text-primary-600">{index + 1}</span>
+                    <div className="flex-shrink-0 w-6 h-6 bg-primary-100 dark:bg-primary-900 rounded-full flex items-center justify-center">
+                      <span className="text-xs font-medium text-primary-600 dark:text-primary-400">{index + 1}</span>
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-900">{service.serviceName}</p>
-                      <p className="text-xs text-gray-500">{service.ordersCount} заказов</p>
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{service.serviceName}</p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">{service.ordersCount} заказов</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-sm font-medium text-gray-900">
+                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
                       ₽{service.totalRevenue.toLocaleString()}
                     </p>
                   </div>
@@ -159,13 +159,13 @@ export default function Dashboard() {
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-center py-8">Нет данных за выбранный период</p>
+            <p className="text-gray-500 dark:text-gray-400 text-center py-8">Нет данных за выбранный период</p>
           )}
         </div>
 
         {/* Quick actions */}
         <div className="card">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Быстрые действия</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Быстрые действия</h3>
           <div className="grid grid-cols-2 gap-4">
             <button 
               onClick={() => navigate('/orders')}
@@ -176,21 +176,21 @@ export default function Dashboard() {
             </button>
             <button 
               onClick={() => navigate('/clients')}
-              className="btn btn-secondary p-4 text-center"
+              className="p-4 text-center bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex flex-col items-center"
             >
               <Users className="h-6 w-6 mx-auto mb-2" />
               <span className="text-sm">Новый клиент</span>
             </button>
             <button 
               onClick={() => navigate('/services')}
-              className="btn btn-secondary p-4 text-center"
+              className="p-4 text-center bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex flex-col items-center"
             >
               <Wrench className="h-6 w-6 mx-auto mb-2" />
               <span className="text-sm">Добавить услугу</span>
             </button>
             <button 
               onClick={() => navigate('/inventory')}
-              className="btn btn-secondary p-4 text-center"
+              className="p-4 text-center bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex flex-col items-center"
             >
               <Package className="h-6 w-6 mx-auto mb-2" />
               <span className="text-sm">Добавить товар</span>

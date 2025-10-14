@@ -55,6 +55,13 @@ class ApiService {
     return response.data;
   }
 
+  async getWorkerStats(startDate: string, endDate: string) {
+    const response = await this.api.get('/report/workers', {
+      params: { startDate, endDate },
+    });
+    return response.data;
+  }
+
   // Client API
   async getClients() {
     const response = await this.api.get('/client');

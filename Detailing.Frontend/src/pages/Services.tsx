@@ -84,8 +84,8 @@ export default function Services() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Услуги</h1>
-          <p className="text-gray-600 mt-1">Управление каталогом услуг</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Услуги</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1">Управление каталогом услуг</p>
         </div>
         <button
           onClick={() => {
@@ -120,7 +120,7 @@ export default function Services() {
         </div>
       ) : filteredServices.length === 0 ? (
         <div className="card text-center py-8">
-          <p className="text-gray-500">Услуги не найдены</p>
+          <p className="text-gray-500 dark:text-gray-400">Услуги не найдены</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -128,12 +128,12 @@ export default function Services() {
             <div key={service.id} className="card hover:shadow-lg transition-shadow">
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <div className="p-2 bg-primary-100 rounded-lg">
-                    <Wrench className="h-6 w-6 text-primary-600" />
+                  <div className="p-2 bg-primary-100 dark:bg-primary-900 rounded-lg">
+                    <Wrench className="h-6 w-6 text-primary-600 dark:text-primary-400" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">{service.name}</h3>
-                    <p className="text-sm text-gray-500">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">{service.name}</h3>
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       {service.createdAt ? format(new Date(service.createdAt), 'dd.MM.yyyy', { locale: ru }) : '-'}
                     </p>
                   </div>
@@ -141,23 +141,23 @@ export default function Services() {
               </div>
 
               <div className="mb-4">
-                <div className="text-2xl font-bold text-primary-600">
+                <div className="text-2xl font-bold text-primary-600 dark:text-primary-400">
                   ₽{service.basePrice.toLocaleString()}
                 </div>
-                <p className="text-sm text-gray-500">Базовая цена</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">Базовая цена</p>
               </div>
 
               <div className="flex space-x-2">
                 <button
                   onClick={() => handleEdit(service)}
-                  className="btn btn-secondary flex-1"
+                  className="flex-1 px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors flex items-center justify-center"
                 >
                   <Edit2 className="h-4 w-4 mr-2" />
                   Изменить
                 </button>
                 <button
                   onClick={() => handleDelete(service.id)}
-                  className="btn bg-red-50 text-red-600 hover:bg-red-100 px-4"
+                  className="px-4 py-2 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg transition-colors"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -170,10 +170,10 @@ export default function Services() {
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-md w-full">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-900">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
                   {editingService ? 'Редактировать услугу' : 'Добавить услугу'}
                 </h2>
                 <button
@@ -181,7 +181,7 @@ export default function Services() {
                     setIsModalOpen(false);
                     setEditingService(null);
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   <X className="h-6 w-6" />
                 </button>
@@ -189,7 +189,7 @@ export default function Services() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Название услуги *
                   </label>
                   <input
@@ -204,7 +204,7 @@ export default function Services() {
                 </div>
 
                 <div>
-                  <label htmlFor="basePrice" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="basePrice" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Базовая цена (₽) *
                   </label>
                   <input
