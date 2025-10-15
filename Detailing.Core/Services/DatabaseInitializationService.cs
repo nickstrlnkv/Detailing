@@ -10,13 +10,16 @@ public class DatabaseInitializationService
 {
     private readonly DetailingDatabaseContext _context;
     private readonly ILogger<DatabaseInitializationService> _logger;
+    private readonly ActivationService _activationService;
 
     public DatabaseInitializationService(
         DetailingDatabaseContext context,
-        ILogger<DatabaseInitializationService> logger)
+        ILogger<DatabaseInitializationService> logger,
+        ActivationService activationService)
     {
         _context = context;
         _logger = logger;
+        _activationService = activationService;
     }
 
     public async Task InitializeAsync()
@@ -38,6 +41,9 @@ public class DatabaseInitializationService
             if (!tablesExist)
             {
                 _logger.LogInformation("Таблицы не найдены. Создание базы данных...");
+                
+                // Проверяем активацию перед созданием таблиц
+                _activationService.EnsureActivated();
                 
                 // Создаем таблицы на основе моделей Entity Framework
                 var created = await _context.Database.EnsureCreatedAsync();

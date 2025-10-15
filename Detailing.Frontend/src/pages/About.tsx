@@ -212,6 +212,43 @@ export default function About() {
         </div>
       </div>
 
+      {/* Changelog */}
+      <div className="card">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">История изменений</h3>
+        <div className="space-y-6">
+          {/* Version 1.0.0 */}
+          <div className="border-l-4 border-primary-500 pl-4">
+            <div className="flex items-center space-x-2 mb-2">
+              <span className="text-lg font-bold text-primary-600 dark:text-primary-400">v1.0.0</span>
+              <span className="text-sm text-gray-500 dark:text-gray-400">• Октябрь 2025</span>
+            </div>
+            <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+              <div>
+                <p className="font-medium text-green-600 dark:text-green-400 mb-1">✨ Добавлено:</p>
+                <ul className="list-disc list-inside space-y-1 ml-2">
+                  <li>Система управления заказами</li>
+                  <li>База клиентов и автомобилей</li>
+                  <li>Управление услугами и ценообразованием</li>
+                  <li>Учет инвентаря и расходных материалов</li>
+                  <li>Управление работниками и расчет комиссий</li>
+                  <li>Отчеты и аналитика по выручке и прибыли</li>
+                  <li>Темная тема интерфейса</li>
+                  <li>JWT авторизация и система ролей</li>
+                  <li>Система активации приложения</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Placeholder for future updates */}
+          <div className="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600">
+            <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
+              Здесь будут отображаться будущие обновления приложения
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Version Info */}
       <div 
         className="card bg-gray-50 dark:bg-gray-700 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"

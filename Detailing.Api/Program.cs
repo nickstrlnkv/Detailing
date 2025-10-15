@@ -21,6 +21,7 @@ public class Program
         builder.Services.AddScoped<IClientService, ClientService>();
         builder.Services.AddScoped<IReportService, ReportService>();
         builder.Services.AddScoped<IUserService, UserService>();
+        builder.Services.AddScoped<ActivationService>();
         builder.Services.AddScoped<DatabaseInitializationService>();
 
         builder.Services.AddControllers()

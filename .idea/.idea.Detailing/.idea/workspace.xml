@@ -9,7 +9,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="" />
+    <list default="true" id="d6752728-03a7-4e91-8329-1c8a3fdc1699" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/Detailing.Frontend/src/pages/Settings.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/Detailing.Frontend/src/pages/Settings.tsx" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -135,6 +137,7 @@
       <workItem from="1760102329308" duration="5885000" />
       <workItem from="1760123410522" duration="847000" />
       <workItem from="1760437347833" duration="1508000" />
+      <workItem from="1760457920922" duration="1327000" />
     </task>
     <servers />
   </component>
