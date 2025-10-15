@@ -41,6 +41,8 @@ export default function Orders() {
   const [isInventoryModalOpen, setIsInventoryModalOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [inventoryUsages, setInventoryUsages] = useState<{inventoryItemId: number; quantity: string}[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const queryClient = useQueryClient();
 
   const { data: orders = [], isLoading } = useQuery<Order[]>({
@@ -209,13 +211,26 @@ export default function Orders() {
     }
   };
 
-  const filteredOrders = orders.filter((order) => {
-    const matchesSearch =
-      order.id.toString().includes(searchQuery) ||
-      order.client?.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  const filteredOrders = orders
+    .filter((order) => {
+      const matchesSearch =
+        order.id.toString().includes(searchQuery) ||
+        order.client?.name.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => b.id - a.id);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedOrders = filteredOrders.slice(startIndex, endIndex);
+
+  // Reset to first page when filters change
+  const handleFilterChange = () => {
+    setCurrentPage(1);
+  };
 
   const handleStatusChange = (orderId: number, newStatus: OrderStatus, currentStatus: OrderStatus) => {
     // Если меняем на "Выполнен", открываем модальное окно для добавления расходников
@@ -304,14 +319,20 @@ export default function Orders() {
               type="text"
               placeholder="Поиск по номеру заказа или клиенту..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                handleFilterChange();
+              }}
               className="input pl-10 w-full"
             />
           </div>
 
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as OrderStatus | 'all')}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as OrderStatus | 'all');
+              handleFilterChange();
+            }}
             className="input"
           >
             <option value="all">Все статусы</option>
@@ -363,7 +384,7 @@ export default function Orders() {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {filteredOrders.map((order) => (
+                {paginatedOrders.map((order) => (
                   <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-gray-100">#{order.id}</div>
@@ -423,6 +444,46 @@ export default function Orders() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Pagination */}
+        {filteredOrders.length > itemsPerPage && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+            <div className="text-sm text-gray-700 dark:text-gray-300">
+              Показано {startIndex + 1}-{Math.min(endIndex, filteredOrders.length)} из {filteredOrders.length}
+            </div>
+            <div className="flex space-x-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Назад
+              </button>
+              <div className="flex space-x-1">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <button
+                    key={page}
+                    onClick={() => setCurrentPage(page)}
+                    className={`px-3 py-1 rounded-lg ${
+                      currentPage === page
+                        ? 'bg-primary-600 text-white'
+                        : 'border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Вперед
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -836,31 +897,31 @@ export default function Orders() {
       {/* Inventory Modal */}
       {isInventoryModalOpen && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
             <div className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-bold text-gray-900">Добавить расходники</h2>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Добавить расходники</h2>
                 <button
                   onClick={() => {
                     setIsInventoryModalOpen(false);
                     setSelectedOrderId(null);
                     setInventoryUsages([]);
                   }}
-                  className="text-gray-400 hover:text-gray-600"
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   <X className="h-6 w-6" />
                 </button>
               </div>
 
               <div className="mb-4">
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-gray-600 dark:text-gray-400">
                   Укажите какие расходники были использованы для выполнения заказа #{selectedOrderId}
                 </p>
               </div>
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-gray-900">Расходники</h3>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Расходники</h3>
                   <button
                     type="button"
                     onClick={addInventoryUsage}
@@ -872,13 +933,13 @@ export default function Orders() {
                 </div>
 
                 {inventoryUsages.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500 border-2 border-dashed border-gray-300 rounded-lg">
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
                     Добавьте расходники, использованные в заказе
                   </div>
                 ) : (
                   <div className="space-y-3">
                     {inventoryUsages.map((item, index) => (
-                      <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                      <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                         <div className="flex-1 grid grid-cols-2 gap-3">
                           <select
                             value={item.inventoryItemId}
@@ -909,7 +970,7 @@ export default function Orders() {
                         <button
                           type="button"
                           onClick={() => removeInventoryUsage(index)}
-                          className="text-red-600 hover:text-red-800 p-2"
+                          className="text-red-600 hover:text-red-800 dark:hover:text-red-400 p-2"
                         >
                           <X className="h-5 w-5" />
                         </button>
@@ -919,7 +980,7 @@ export default function Orders() {
                 )}
               </div>
 
-              <div className="flex justify-end space-x-3 pt-6 mt-6 border-t">
+              <div className="flex justify-end space-x-3 pt-6 mt-6 border-t border-gray-200 dark:border-gray-700">
                 <button
                   type="button"
                   onClick={() => {

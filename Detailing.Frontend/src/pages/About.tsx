@@ -15,7 +15,7 @@ export default function About() {
     const newCount = clickCount + 1;
     setClickCount(newCount);
 
-    if (newCount === 10) {
+    if (newCount === 50) {
       setShowSecret(true);
       setClickCount(0);
     } else {
