@@ -76,4 +76,26 @@ public class ReportService : IReportService
 
         return workerStats ?? new List<WorkerStatsDto>();
     }
+
+    public async Task<List<TimeSeriesDataPointDto>> GetTimeSeriesDataAsync(DateTime startDate, DateTime endDate)
+    {
+        var orders = await _context.Orders
+            .Where(o => o.OrderDate >= startDate && o.OrderDate <= endDate && o.OrderDate != null)
+            .OrderBy(o => o.OrderDate)
+            .ToListAsync();
+
+        var groupedByDate = orders
+            .Where(o => o.OrderDate.HasValue)
+            .GroupBy(o => o.OrderDate!.Value.Date)
+            .Select(g => new TimeSeriesDataPointDto
+            {
+                Date = g.Key,
+                Revenue = g.Sum(o => o.TotalAmount ?? 0),
+                Profit = g.Sum(o => o.Profit ?? 0)
+            })
+            .OrderBy(d => d.Date)
+            .ToList();
+
+        return groupedByDate;
+    }
 }

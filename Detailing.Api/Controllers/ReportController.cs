@@ -109,4 +109,35 @@ public class ReportController : ControllerBase
     }
 
     #endregion
+
+    #region Time Series Data
+
+    /// <summary>
+    /// Получить данные временного ряда для выручки и прибыли
+    /// </summary>
+    /// <param name="startDate">Начальная дата</param>
+    /// <param name="endDate">Конечная дата</param>
+    /// <returns>Данные временного ряда за период</returns>
+    [HttpGet("timeseries")]
+    public async Task<ActionResult<List<TimeSeriesDataPointDto>>> GetTimeSeriesData(
+        [FromQuery] DateTime startDate, 
+        [FromQuery] DateTime endDate)
+    {
+        try
+        {
+            if (startDate > endDate)
+            {
+                return BadRequest("Начальная дата не может быть больше конечной даты");
+            }
+
+            var data = await _reportService.GetTimeSeriesDataAsync(startDate, endDate);
+            return Ok(data);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Ошибка при получении данных временного ряда: {ex.Message}");
+        }
+    }
+
+    #endregion
 }

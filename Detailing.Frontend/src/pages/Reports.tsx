@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { 
   BarChart, 
   Bar, 
+  LineChart,
+  Line,
   PieChart, 
   Pie, 
   Cell,
@@ -15,7 +17,7 @@ import {
 } from 'recharts';
 import { Calendar, Download, Users } from 'lucide-react';
 import { apiService } from '../services/api';
-import type { WorkerStats } from '../types/api';
+import type { WorkerStats, TimeSeriesDataPoint } from '../types/api';
 import { format, subDays, subMonths } from 'date-fns';
 
 const COLORS = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'];
@@ -25,6 +27,9 @@ export default function Reports() {
     startDate: format(subMonths(new Date(), 1), 'yyyy-MM-dd'),
     endDate: format(new Date(), 'yyyy-MM-dd'),
   });
+
+  const [showRevenue, setShowRevenue] = useState(true);
+  const [showProfit, setShowProfit] = useState(true);
 
   // Fetch reports data
   const { data: revenueReport, isLoading: revenueLoading } = useQuery({
@@ -40,6 +45,11 @@ export default function Reports() {
   const { data: workerStats, isLoading: workerStatsLoading } = useQuery<WorkerStats[]>({
     queryKey: ['workerStats', dateRange.startDate, dateRange.endDate],
     queryFn: () => apiService.getWorkerStats(dateRange.startDate, dateRange.endDate),
+  });
+
+  const { data: timeSeriesData, isLoading: timeSeriesLoading } = useQuery<TimeSeriesDataPoint[]>({
+    queryKey: ['timeSeries', dateRange.startDate, dateRange.endDate],
+    queryFn: () => apiService.getTimeSeriesData(dateRange.startDate, dateRange.endDate),
   });
 
   // Prepare data for charts
@@ -237,6 +247,78 @@ export default function Reports() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Time Series Chart */}
+      <div className="card">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Динамика выручки и прибыли</h3>
+          <div className="flex items-center space-x-4">
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showRevenue}
+                onChange={(e) => setShowRevenue(e.target.checked)}
+                className="w-4 h-4 text-green-600 border-gray-300 rounded focus:ring-green-500"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">Выручка</span>
+            </label>
+            <label className="flex items-center space-x-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showProfit}
+                onChange={(e) => setShowProfit(e.target.checked)}
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              <span className="text-sm text-gray-700 dark:text-gray-300">Прибыль</span>
+            </label>
+          </div>
+        </div>
+        {timeSeriesLoading ? (
+          <div className="h-80 bg-gray-100 dark:bg-gray-700 rounded animate-pulse"></div>
+        ) : timeSeriesData && timeSeriesData.length > 0 ? (
+          <ResponsiveContainer width="100%" height={320}>
+            <LineChart data={timeSeriesData}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis 
+                dataKey="date" 
+                tickFormatter={(date) => format(new Date(date), 'dd.MM')}
+              />
+              <YAxis />
+              <Tooltip 
+                formatter={(value: number) => [`₽${value.toLocaleString()}`, '']}
+                labelFormatter={(label) => format(new Date(label), 'dd.MM.yyyy')}
+              />
+              <Legend />
+              {showRevenue && (
+                <Line 
+                  type="monotone" 
+                  dataKey="revenue" 
+                  stroke="#10b981" 
+                  strokeWidth={2}
+                  name="Выручка"
+                  dot={{ r: 4 }}
+                  activeDot={{ r: 6 }}
+                />
+              )}
+              {showProfit && (
+                <Line 
+                  type="monotone" 
+                  dataKey="profit" 
+                  stroke="#3b82f6" 
+                  strokeWidth={2}
+                  name="Прибыль"
+                  dot={{ r: 4 }}
+                  activeDot={{ r: 6 }}
+                />
+              )}
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="h-80 flex items-center justify-center text-gray-500">
+            Нет данных за выбранный период
+          </div>
+        )}
       </div>
 
       {/* Charts */}

@@ -62,6 +62,13 @@ class ApiService {
     return response.data;
   }
 
+  async getTimeSeriesData(startDate: string, endDate: string) {
+    const response = await this.api.get('/report/timeseries', {
+      params: { startDate, endDate },
+    });
+    return response.data;
+  }
+
   // Client API
   async getClients() {
     const response = await this.api.get('/client');

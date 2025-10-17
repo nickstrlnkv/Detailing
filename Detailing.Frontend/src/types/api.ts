@@ -41,6 +41,12 @@ export interface WorkerStats {
   averageEarningPerOrder: number;
 }
 
+export interface TimeSeriesDataPoint {
+  date: string;
+  revenue: number;
+  profit: number;
+}
+
 // Client Types
 export interface Client {
   id: number;
