@@ -184,18 +184,14 @@ export default function Orders() {
     }
 
     try {
-      // Отправляем данные о расходниках
-      if (inventoryUsages.length > 0) {
-        await apiService.addInventoryToOrder(selectedOrderId, {
-          inventoryUsages: inventoryUsages.map(item => ({
-            inventoryItemId: item.inventoryItemId,
-            quantity: parseFloat(item.quantity)
-          }))
-        });
-      } else {
-        // Если расходников нет, просто обновляем статус
-        await apiService.updateOrder(selectedOrderId, { status: OrderStatus.Done });
-      }
+      // Всегда отправляем данные о расходниках (даже если список пустой)
+      // чтобы сервер рассчитал прибыль и обновил статус
+      await apiService.addInventoryToOrder(selectedOrderId, {
+        inventoryUsages: inventoryUsages.map(item => ({
+          inventoryItemId: item.inventoryItemId,
+          quantity: parseFloat(item.quantity)
+        }))
+      });
 
       // Обновляем список заказов
       queryClient.invalidateQueries({ queryKey: ['orders'] });
@@ -915,7 +911,8 @@ export default function Orders() {
 
               <div className="mb-4">
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Укажите какие расходники были использованы для выполнения заказа #{selectedOrderId}
+                  Укажите какие расходники были использованы для выполнения заказа #{selectedOrderId}.
+                  Если расходники не использовались, просто нажмите "Завершить заказ".
                 </p>
               </div>
 
@@ -934,7 +931,7 @@ export default function Orders() {
 
                 {inventoryUsages.length === 0 ? (
                   <div className="text-center py-8 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
-                    Добавьте расходники, использованные в заказе
+                    Расходники не добавлены. Прибыль будет равна сумме заказа.
                   </div>
                 ) : (
                   <div className="space-y-3">

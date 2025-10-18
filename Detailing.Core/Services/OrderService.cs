@@ -219,6 +219,7 @@ public class OrderService : IOrderService
 
         // Рассчитываем комиссии работников на основе валовой прибыли
         // Валовая прибыль = total_amount - total_cost
+        // Если расходники не указаны (totalCost = 0), то валовая прибыль = total_amount
         decimal grossProfit = (order.TotalAmount ?? 0) - totalCost;
         
         // Загружаем работников заказа
