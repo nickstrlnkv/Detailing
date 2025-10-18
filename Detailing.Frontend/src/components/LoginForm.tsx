@@ -40,7 +40,7 @@ export default function LoginForm() {
             <div className="inline-flex items-center justify-center w-16 h-16 bg-primary-100 rounded-full mb-4">
               <Car className="w-8 h-8 text-primary-600" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900">Деталинг Центр</h1>
+            <h1 className="text-2xl font-bold text-gray-900">13 Детейлинг</h1>
             <p className="text-gray-600 mt-2">Войдите в систему управления</p>
           </div>
 
@@ -126,17 +126,6 @@ export default function LoginForm() {
               )}
             </button>
           </form>
-
-          {/* Demo credentials */}
-          <div className="mt-8 p-4 bg-gray-50 rounded-lg">
-            <h3 className="text-sm font-medium text-gray-900 mb-2">Демо-доступы:</h3>
-            <div className="text-xs text-gray-600 space-y-1">
-              <p><strong>Администратор:</strong> admin / password</p>
-              <p><strong>Работник:</strong> worker / password</p>
-              <p><strong>Владелец:</strong> owner / password</p>
-              <p><strong>Бухгалтер:</strong> accountant / password</p>
-            </div>
-          </div>
         </div>
       </div>
     </div>
