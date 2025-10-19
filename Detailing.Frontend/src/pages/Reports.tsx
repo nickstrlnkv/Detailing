@@ -18,9 +18,41 @@ import {
 import { Calendar, Download, Users } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { WorkerStats, TimeSeriesDataPoint } from '../types/api';
+import { UserRole } from '../types/api';
 import { format, subDays, subMonths } from 'date-fns';
 
 const COLORS = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4'];
+
+const roleLabels: Record<UserRole, string> = {
+  [UserRole.Owner]: 'Владелец',
+  [UserRole.Admin]: 'Администратор',
+  [UserRole.Accountant]: 'Бухгалтер',
+  [UserRole.Worker]: 'Работник',
+};
+
+// Custom Tooltip component with dark theme support
+const CustomTooltip = ({ active, payload, label, formatter, labelFormatter }: any) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-3">
+        {label && (
+          <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
+            {labelFormatter ? labelFormatter(label, payload) : label}
+          </p>
+        )}
+        {payload.map((entry: any, index: number) => (
+          <p key={index} className="text-sm text-gray-700 dark:text-gray-300">
+            {entry.name && <span className="font-medium">{entry.name}: </span>}
+            <span style={{ color: entry.color }}>
+              {formatter ? formatter(entry.value, entry.name, entry, index, payload)[0] : entry.value}
+            </span>
+          </p>
+        ))}
+      </div>
+    );
+  }
+  return null;
+};
 
 export default function Reports() {
   const [dateRange, setDateRange] = useState({
@@ -189,7 +221,7 @@ export default function Reports() {
               )}
             </div>
             <div className="p-3 bg-green-100 dark:bg-green-900 rounded-lg">
-              <div className="h-6 w-6 text-green-600 dark:text-green-400">₽</div>
+              <div className="h-6 w-6 text-green-600 dark:text-green-400">💸</div>
             </div>
           </div>
         </div>
@@ -286,6 +318,7 @@ export default function Reports() {
               />
               <YAxis />
               <Tooltip 
+                content={<CustomTooltip />}
                 formatter={(value: number) => [`₽${value.toLocaleString()}`, '']}
                 labelFormatter={(label) => format(new Date(label), 'dd.MM.yyyy')}
               />
@@ -335,13 +368,14 @@ export default function Reports() {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip 
+                  content={<CustomTooltip />}
                   formatter={(value: number) => [`₽${value.toLocaleString()}`, 'Выручка']}
                   labelFormatter={(label, payload) => {
                     const data = payload?.[0]?.payload;
                     return data?.fullName || label;
                   }}
                 />
-                <Bar dataKey="revenue" fill="#3b82f6" />
+                <Bar dataKey="revenue" name="Выручка" fill="#3b82f6" />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -363,13 +397,14 @@ export default function Reports() {
                 <XAxis dataKey="name" />
                 <YAxis />
                 <Tooltip 
+                  content={<CustomTooltip />}
                   formatter={(value: number) => [value, 'Заказы']}
                   labelFormatter={(label, payload) => {
                     const data = payload?.[0]?.payload;
                     return data?.fullName || label;
                   }}
                 />
-                <Bar dataKey="orders" fill="#10b981" />
+                <Bar dataKey="orders" name="Заказы" fill="#10b981" />
               </BarChart>
             </ResponsiveContainer>
           ) : (
@@ -399,7 +434,7 @@ export default function Reports() {
                   <Cell fill="#10b981" />
                   <Cell fill="#3b82f6" />
                 </Pie>
-                <Tooltip formatter={(value: number) => `₽${value.toLocaleString()}`} />
+                <Tooltip content={<CustomTooltip />} formatter={(value: number) => [`₽${value.toLocaleString()}`]} />
                 <Legend />
               </PieChart>
             </ResponsiveContainer>
@@ -446,8 +481,8 @@ export default function Reports() {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" />
                 <YAxis />
-                <Tooltip formatter={(value: number) => [value, 'Заказов']} />
-                <Bar dataKey="orders" fill="#8b5cf6" />
+                <Tooltip content={<CustomTooltip />} formatter={(value: number) => [value, 'Заказы']} />
+                <Bar dataKey="orders" name="Заказы" fill="#8b5cf6" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -460,8 +495,8 @@ export default function Reports() {
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="name" />
                 <YAxis />
-                <Tooltip formatter={(value: number) => [`₽${value.toLocaleString()}`, 'Заработано']} />
-                <Bar dataKey="earned" fill="#f59e0b" />
+                <Tooltip content={<CustomTooltip />} formatter={(value: number) => [`₽${value.toLocaleString()}`, 'Заработано']} />
+                <Bar dataKey="earned" name="Заработано" fill="#f59e0b" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -508,7 +543,7 @@ export default function Reports() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
-                        {worker.role}
+                        {roleLabels[worker.role as UserRole] || worker.role}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
@@ -548,7 +583,7 @@ export default function Reports() {
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(value: number) => [`₽${value.toLocaleString()}`, 'Выручка']} />
+                <Tooltip content={<CustomTooltip />} formatter={(value: number) => [`₽${value.toLocaleString()}`, 'Выручка']} />
               </PieChart>
             </ResponsiveContainer>
             
