@@ -1,16 +1,18 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, Edit2, Trash2, Phone, Car, X } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { Client, CreateClientRequest } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import { formatPhoneDisplay, formatPhoneInput, normalizePhone } from '../utils/phoneFormat';
 
 export default function Clients() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
   const queryClient = useQueryClient();
 
@@ -64,9 +66,10 @@ export default function Clients() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    const rawPhone = formData.get('phoneNumber') as string;
     const data: CreateClientRequest = {
       name: formData.get('name') as string,
-      phoneNumber: formData.get('phoneNumber') as string || undefined,
+      phoneNumber: rawPhone ? normalizePhone(rawPhone) : undefined,
       carManufacturer: formData.get('carManufacturer') as string || undefined,
       carModel: formData.get('carModel') as string || undefined,
       carColor: formData.get('carColor') as string || undefined,
@@ -84,6 +87,12 @@ export default function Clients() {
     setEditingClient(client);
     setIsModalOpen(true);
   };
+
+  useEffect(() => {
+    if (isModalOpen && phoneInputRef.current) {
+      phoneInputRef.current.value = editingClient?.phoneNumber ? formatPhoneInput(editingClient.phoneNumber) : '';
+    }
+  }, [isModalOpen, editingClient]);
 
   const handleDelete = (id: number) => {
     if (window.confirm('Вы уверены, что хотите удалить этого клиента?')) {
@@ -170,24 +179,24 @@ export default function Clients() {
                       {client.phoneNumber && (
                         <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
                           <Phone className="h-4 w-4 mr-1" />
-                          {client.phoneNumber}
+                          {formatPhoneDisplay(client.phoneNumber)}
                         </div>
                       )}
                     </td>
                     <td className="px-6 py-4">
-                      {(client.carManufacturer || client.carModel || client.vehicleRegistrationPlate) && (
+                      {(client.carManufacturer || client.carModel || client.vehicleRegistrationPlate) ? (
                         <div className="text-sm">
                           <div className="flex items-center text-gray-900 dark:text-gray-100">
                             <Car className="h-4 w-4 mr-1" />
                             {client.carManufacturer} {client.carModel}
                           </div>
-                          {client.vehicleRegistrationPlate && (
-                            <div className="text-gray-500 dark:text-gray-400 text-xs mt-1">
-                              {client.vehicleRegistrationPlate}
-                              {client.carColor && ` • ${client.carColor}`}
-                            </div>
-                          )}
+                          <div className="text-gray-500 dark:text-gray-400 text-xs mt-1">
+                            {client.vehicleRegistrationPlate || 'Нет номера'}
+                            {client.carColor && ` • ${client.carColor}`}
+                          </div>
                         </div>
+                      ) : (
+                        <span className="text-gray-400 dark:text-gray-500 text-sm">—</span>
                       )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
@@ -296,10 +305,30 @@ export default function Clients() {
                     Телефон
                   </label>
                   <input
+                    ref={phoneInputRef}
                     id="phoneNumber"
                     name="phoneNumber"
                     type="tel"
-                    defaultValue={editingClient?.phoneNumber}
+                    onKeyDown={(e) => {
+                      // Разрешаем навигацию и управляющие клавиши
+                      if (e.key === 'Backspace' || e.key === 'Delete' || 
+                          e.key === 'ArrowLeft' || e.key === 'ArrowRight' ||
+                          e.key === 'Tab' || e.key === 'Home' || e.key === 'End') {
+                        return;
+                      }
+                      // Разрешаем Ctrl/Cmd комбинации
+                      if (e.ctrlKey || e.metaKey) {
+                        return;
+                      }
+                      // Разрешаем только цифры
+                      if (!/[0-9]/.test(e.key)) {
+                        e.preventDefault();
+                      }
+                    }}
+                    onBlur={(e) => {
+                      const formatted = formatPhoneInput(e.currentTarget.value);
+                      e.currentTarget.value = formatted;
+                    }}
                     className="input w-full"
                     placeholder="+7 (999) 123-45-67"
                   />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check } from 'lucide-react';
 import { apiService } from '../services/api';
@@ -6,6 +6,7 @@ import type { Order, Service, User as UserType, Client, CreateClientRequest } fr
 import { OrderStatus } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import { formatPhoneDisplay, formatPhoneInput, normalizePhone } from '../utils/phoneFormat';
 
 const statusColors: Record<OrderStatus, string> = {
   [OrderStatus.Created]: 'bg-gray-100 text-gray-800',
@@ -42,6 +43,7 @@ export default function Orders() {
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [inventoryUsages, setInventoryUsages] = useState<{inventoryItemId: number; quantity: string}[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
   const queryClient = useQueryClient();
 
@@ -117,7 +119,16 @@ export default function Orders() {
     setClientSearchQuery('');
     setSelectedWorkers([]);
     setOrderServices([]);
+    if (phoneInputRef.current) {
+      phoneInputRef.current.value = '';
+    }
   };
+
+  useEffect(() => {
+    if (isNewClient && phoneInputRef.current) {
+      phoneInputRef.current.value = '';
+    }
+  }, [isNewClient]);
 
   // Фильтрация клиентов по поисковому запросу
   const filteredClients = clients.filter((client) => {
@@ -259,7 +270,9 @@ export default function Orders() {
           <p className="text-gray-600 dark:text-gray-400 mt-1">Управление заказами</p>
         </div>
         <button 
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => {
+            setIsModalOpen(true);
+          }}
           className="btn btn-primary mt-4 sm:mt-0"
         >
           <Plus className="h-5 w-5 mr-2" />
@@ -391,12 +404,12 @@ export default function Orders() {
                           <User className="h-4 w-4 mr-2 text-gray-400" />
                           {order.clientName || `ID: ${order.clientId}`}
                         </div>
-                        {(order.carManufacturer || order.vehicleRegistrationPlate) && (
+                        {(order.carManufacturer || order.carModel || order.vehicleRegistrationPlate) && (
                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-6">
                             {order.carManufacturer && order.carModel 
                               ? `${order.carManufacturer} ${order.carModel}` 
                               : order.carManufacturer || ''}
-                            {order.vehicleRegistrationPlate && ` • ${order.vehicleRegistrationPlate}`}
+                            {` • ${order.vehicleRegistrationPlate || 'Нет номера'}`}
                           </div>
                         )}
                       </div>
@@ -506,9 +519,10 @@ export default function Orders() {
 
                   // Handle client creation if new client
                   if (isNewClient) {
+                    const rawPhone = formData.get('clientPhone') as string;
                     const clientData: CreateClientRequest = {
                       name: formData.get('clientName') as string,
-                      phoneNumber: formData.get('clientPhone') as string || undefined,
+                      phoneNumber: rawPhone ? normalizePhone(rawPhone) : undefined,
                       carManufacturer: formData.get('carManufacturer') as string || undefined,
                       carModel: formData.get('carModel') as string || undefined,
                       carColor: formData.get('carColor') as string || undefined,
@@ -571,7 +585,7 @@ export default function Orders() {
                                   onClick={() => {
                                     setSelectedClientId(client.id);
                                     setClientSearchQuery(
-                                      `${client.name}${client.phoneNumber ? ` (${client.phoneNumber})` : ''}${client.vehicleRegistrationPlate ? ` - ${client.vehicleRegistrationPlate}` : ''}`
+                                      `${client.name}${client.phoneNumber ? ` (${formatPhoneDisplay(client.phoneNumber)})` : ''}${client.vehicleRegistrationPlate ? ` - ${client.vehicleRegistrationPlate}` : ''}`
                                     );
                                   }}
                                   className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-600 border-b border-gray-100 dark:border-gray-600 last:border-b-0 transition-colors"
@@ -580,16 +594,14 @@ export default function Orders() {
                                     <span className="font-medium text-gray-900 dark:text-gray-100">{client.name}</span>
                                     <div className="flex flex-wrap gap-2 mt-1 text-sm text-gray-600 dark:text-gray-400">
                                       {client.phoneNumber && (
-                                        <span>📞 {client.phoneNumber}</span>
+                                        <span>📞 {formatPhoneDisplay(client.phoneNumber)}</span>
                                       )}
                                       {client.carManufacturer && client.carModel && (
                                         <span>🚗 {client.carManufacturer} {client.carModel}</span>
                                       )}
-                                      {client.vehicleRegistrationPlate && (
-                                        <span className="font-mono bg-gray-100 dark:bg-gray-600 px-2 py-0.5 rounded">
-                                          {client.vehicleRegistrationPlate}
-                                        </span>
-                                      )}
+                                      <span className="font-mono bg-gray-100 dark:bg-gray-600 px-2 py-0.5 rounded">
+                                        {client.vehicleRegistrationPlate || 'Нет номера'}
+                                      </span>
                                     </div>
                                   </div>
                                 </button>
@@ -612,10 +624,8 @@ export default function Orders() {
                                 Выбран клиент: {clients.find(c => c.id === selectedClientId)?.name}
                               </p>
                               <p className="text-xs text-primary-700 dark:text-primary-400 mt-1">
-                                {clients.find(c => c.id === selectedClientId)?.phoneNumber}
-                                {clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate && 
-                                  ` • ${clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate}`
-                                }
+                                {formatPhoneDisplay(clients.find(c => c.id === selectedClientId)?.phoneNumber)}
+                                {` • ${clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate || 'Нет номера'}`}
                               </p>
                             </div>
                             <button
@@ -670,8 +680,29 @@ export default function Orders() {
                             Телефон
                           </label>
                           <input
+                            ref={phoneInputRef}
                             name="clientPhone"
                             type="tel"
+                            onKeyDown={(e) => {
+                              // Разрешаем навигацию и управляющие клавиши
+                              if (e.key === 'Backspace' || e.key === 'Delete' || 
+                                  e.key === 'ArrowLeft' || e.key === 'ArrowRight' ||
+                                  e.key === 'Tab' || e.key === 'Home' || e.key === 'End') {
+                                return;
+                              }
+                              // Разрешаем Ctrl/Cmd комбинации
+                              if (e.ctrlKey || e.metaKey) {
+                                return;
+                              }
+                              // Разрешаем только цифры
+                              if (!/[0-9]/.test(e.key)) {
+                                e.preventDefault();
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const formatted = formatPhoneInput(e.currentTarget.value);
+                              e.currentTarget.value = formatted;
+                            }}
                             className="input w-full"
                             placeholder="+7 (999) 123-45-67"
                           />
@@ -736,7 +767,9 @@ export default function Orders() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setIsNewClient(false)}
+                          onClick={() => {
+                            setIsNewClient(false);
+                          }}
                           className="btn btn-secondary"
                         >
                           Отмена
