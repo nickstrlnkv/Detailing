@@ -84,6 +84,9 @@ public partial class DetailingDatabaseContext : DbContext
             entity.Property(e => e.VehicleRegistrationPlate)
                 .HasMaxLength(20)
                 .HasColumnName("vehicle_registration_plate");
+            entity.Property(e => e.Source)
+                .HasColumnName("source")
+                .HasConversion<string>();
         });
 
         modelBuilder.Entity<InventoryItem>(entity =>

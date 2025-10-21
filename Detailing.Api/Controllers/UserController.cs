@@ -74,4 +74,15 @@ public class UserController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpGet("{id}/profile-stats")]
+    [Authorize] // Allow any authenticated user
+    public async Task<IActionResult> GetProfileStats(int id, [FromQuery] DateTime? dateFrom = null, [FromQuery] DateTime? dateTo = null)
+    {
+        var stats = await _userService.GetProfileStatsAsync(id, dateFrom, dateTo);
+        if (stats == null)
+            return NotFound();
+
+        return Ok(stats);
+    }
 }

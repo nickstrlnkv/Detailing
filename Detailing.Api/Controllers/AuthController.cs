@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -56,6 +56,7 @@ namespace Detailing.Api.Controllers;
             return Ok(new AuthResponseDto
             {
                 Token = token,
+                UserId = user.Id,
                 Username = user.Username,
                 Role = user.Role.ToString()
             });

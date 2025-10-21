@@ -13,7 +13,8 @@ import {
   Menu,
   X,
   Moon,
-  Sun
+  Sun,
+  User as UserIcon
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
@@ -24,12 +25,13 @@ interface LayoutProps {
 }
 
 const navigation = [
-  { name: 'Dashboard', href: '/', icon: Home },
+  { name: 'Главная', href: '/', icon: Home },
   { name: 'Отчеты', href: '/reports', icon: BarChart3 },
   { name: 'Клиенты', href: '/clients', icon: Users },
   { name: 'Услуги', href: '/services', icon: Wrench },
   { name: 'Заказы', href: '/orders', icon: ShoppingCart },
   { name: 'Инвентарь', href: '/inventory', icon: Package },
+  { name: 'Мой профиль', href: '/my-profile', icon: UserIcon },
   { name: 'Настройки', href: '/settings', icon: Settings },
   { name: 'О приложении', href: '/about', icon: Info },
 ];

@@ -47,6 +47,18 @@ export interface TimeSeriesDataPoint {
   profit: number;
 }
 
+// Client Source Enum
+export enum ClientSource {
+  Instagram = 1,
+  Telegram = 2,
+  VK = 3,
+  TwoGIS = 4,
+  YandexMaps = 5,
+  Avito = 6,
+  Friend = 7,
+  Other = 8,
+}
+
 // Client Types
 export interface Client {
   id: number;
@@ -56,6 +68,7 @@ export interface Client {
   carModel?: string;
   carColor?: string;
   vehicleRegistrationPlate?: string;
+  source?: ClientSource;
   createdAt: string;
 }
 
@@ -66,6 +79,7 @@ export interface CreateClientRequest {
   carModel?: string;
   carColor?: string;
   vehicleRegistrationPlate?: string;
+  source?: ClientSource;
 }
 
 export interface UpdateClientRequest extends Partial<CreateClientRequest> {
@@ -90,6 +104,21 @@ export interface UpdateServiceRequest extends Partial<CreateServiceRequest> {
 }
 
 // Order Types
+export interface OrderWorker {
+  id: number;
+  userId: number;
+  username: string;
+  commissionPercent?: number;
+  earnedAmount?: number;
+}
+
+export interface OrderServiceDetail {
+  id: number;
+  serviceId: number;
+  serviceName: string;
+  customPrice: number;
+}
+
 export interface Order {
   id: number;
   clientId: number;
@@ -104,6 +133,8 @@ export interface Order {
   totalCost: number;
   profit: number;
   status: OrderStatus;
+  workers: OrderWorker[];
+  services: OrderServiceDetail[];
   client?: Client;
 }
 
@@ -176,6 +207,24 @@ export interface User {
   role: UserRole;
   commissionPercent?: number;
   createdAt: string;
+}
+
+export interface UserOrder {
+  orderId: number;
+  clientName: string;
+  orderDate: string;
+  earnedAmount: number;
+  services: string[];
+}
+
+export interface UserProfileStats {
+  userId: number;
+  username: string;
+  role: string;
+  commissionPercent?: number;
+  totalOrders: number;
+  totalEarned: number;
+  orders: UserOrder[];
 }
 
 export enum UserRole {

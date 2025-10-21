@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Edit2, Trash2, User, X, Eye, EyeOff } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { User as UserType, CreateUserRequest } from '../types/api';
@@ -23,6 +24,7 @@ const roleColors: Record<UserRole, string> = {
 };
 
 export default function Settings() {
+  const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -208,8 +210,17 @@ export default function Settings() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <User className="h-5 w-5 text-gray-400 dark:text-gray-500 mr-3" />
-                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                          {user.username}
+                        <div className="text-sm font-medium">
+                          {(currentRole === 'Owner' || currentRole === 'Admin') && user.username !== currentUsername ? (
+                            <button
+                              onClick={() => navigate(`/user-profile/${user.id}`)}
+                              className="text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 hover:underline"
+                            >
+                              {user.username}
+                            </button>
+                          ) : (
+                            <span className="text-gray-900 dark:text-gray-100">{user.username}</span>
+                          )}
                           {user.username === currentUsername && (
                             <span className="ml-2 text-xs text-primary-600">(Вы)</span>
                           )}

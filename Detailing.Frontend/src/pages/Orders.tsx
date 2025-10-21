@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { Order, Service, User as UserType, Client, CreateClientRequest } from '../types/api';
-import { OrderStatus } from '../types/api';
+import { OrderStatus, ClientSource } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { formatPhoneDisplay, formatPhoneInput, normalizePhone } from '../utils/phoneFormat';
@@ -33,6 +33,8 @@ interface OrderServiceItem {
 export default function Orders() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'all'>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isNewClient, setIsNewClient] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
@@ -222,9 +224,26 @@ export default function Orders() {
     .filter((order) => {
       const matchesSearch =
         order.id.toString().includes(searchQuery) ||
-        order.client?.name.toLowerCase().includes(searchQuery.toLowerCase());
+        order.clientName?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = statusFilter === 'all' || order.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      
+      // Date filter
+      let matchesDate = true;
+      if (dateFrom || dateTo) {
+        const orderDate = new Date(order.orderDate);
+        if (dateFrom) {
+          const fromDate = new Date(dateFrom);
+          fromDate.setHours(0, 0, 0, 0);
+          matchesDate = matchesDate && orderDate >= fromDate;
+        }
+        if (dateTo) {
+          const toDate = new Date(dateTo);
+          toDate.setHours(23, 59, 59, 999);
+          matchesDate = matchesDate && orderDate <= toDate;
+        }
+      }
+      
+      return matchesSearch && matchesStatus && matchesDate;
     })
     .sort((a, b) => b.id - a.id);
 
@@ -321,7 +340,7 @@ export default function Orders() {
 
       {/* Filters */}
       <div className="card">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
             <input
@@ -351,6 +370,32 @@ export default function Orders() {
               </option>
             ))}
           </select>
+
+          <div>
+            <input
+              type="date"
+              placeholder="Дата от"
+              value={dateFrom}
+              onChange={(e) => {
+                setDateFrom(e.target.value);
+                handleFilterChange();
+              }}
+              className="input w-full"
+            />
+          </div>
+
+          <div>
+            <input
+              type="date"
+              placeholder="Дата до"
+              value={dateTo}
+              onChange={(e) => {
+                setDateTo(e.target.value);
+                handleFilterChange();
+              }}
+              className="input w-full"
+            />
+          </div>
         </div>
       </div>
 
@@ -383,6 +428,12 @@ export default function Orders() {
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Прибыль
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Исполнители
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Услуги
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Статус
@@ -425,6 +476,32 @@ export default function Orders() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
                       ₽{order.profit.toLocaleString()}
+                    </td>
+                    <td className="px-6 py-4">
+                      {order.workers && order.workers.length > 0 ? (
+                        <div className="text-sm text-gray-900 dark:text-gray-100">
+                          {order.workers.map((worker, idx) => (
+                            <div key={worker.id} className="text-xs">
+                              {worker.username}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      {order.services && order.services.length > 0 ? (
+                        <div className="text-sm text-gray-900 dark:text-gray-100">
+                          {order.services.map((service, idx) => (
+                            <div key={service.id} className="text-xs">
+                              {service.serviceName}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <select
@@ -520,6 +597,7 @@ export default function Orders() {
                   // Handle client creation if new client
                   if (isNewClient) {
                     const rawPhone = formData.get('clientPhone') as string;
+                    const sourceValue = formData.get('source') as string;
                     const clientData: CreateClientRequest = {
                       name: formData.get('clientName') as string,
                       phoneNumber: rawPhone ? normalizePhone(rawPhone) : undefined,
@@ -527,6 +605,7 @@ export default function Orders() {
                       carModel: formData.get('carModel') as string || undefined,
                       carColor: formData.get('carColor') as string || undefined,
                       vehicleRegistrationPlate: formData.get('vehicleRegistrationPlate') as string || undefined,
+                      source: sourceValue ? parseInt(sourceValue) as ClientSource : undefined,
                     };
                     createClientMutation.mutate(clientData);
                     return;
@@ -755,6 +834,27 @@ export default function Orders() {
                             placeholder="А123БВ777"
                           />
                         </div>
+                      </div>
+                      
+                      <div>
+                        <label htmlFor="source" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                          Откуда пришёл клиент
+                        </label>
+                        <select
+                          id="source"
+                          name="source"
+                          className="input w-full"
+                        >
+                          <option value="">Не указано</option>
+                          <option value={ClientSource.Instagram}>Instagram</option>
+                          <option value={ClientSource.Telegram}>Telegram</option>
+                          <option value={ClientSource.VK}>VK</option>
+                          <option value={ClientSource.TwoGIS}>2GIS</option>
+                          <option value={ClientSource.YandexMaps}>Яндекс Карты</option>
+                          <option value={ClientSource.Avito}>Авито</option>
+                          <option value={ClientSource.Friend}>От друга</option>
+                          <option value={ClientSource.Other}>Другое</option>
+                        </select>
                       </div>
                       
                       <div className="flex space-x-2">

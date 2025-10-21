@@ -126,4 +126,52 @@ public class UserService : IUserService
         await _context.SaveChangesAsync();
         return true;
     }
+
+    public async Task<UserProfileStatsDto?> GetProfileStatsAsync(int userId, DateTime? dateFrom = null, DateTime? dateTo = null)
+    {
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null) return null;
+
+        var ordersQuery = _context.Orderworkers
+            .Include(ow => ow.Order)
+                .ThenInclude(o => o.Client)
+            .Include(ow => ow.Order)
+                .ThenInclude(o => o.Orderservices)
+                    .ThenInclude(os => os.Service)
+            .Where(ow => ow.UserId == userId);
+
+        // Apply date filter
+        if (dateFrom.HasValue)
+        {
+            ordersQuery = ordersQuery.Where(ow => ow.Order.OrderDate >= dateFrom.Value);
+        }
+        if (dateTo.HasValue)
+        {
+            var endDate = dateTo.Value.AddDays(1).AddSeconds(-1);
+            ordersQuery = ordersQuery.Where(ow => ow.Order.OrderDate <= endDate);
+        }
+
+        var orderWorkers = await ordersQuery.ToListAsync();
+
+        return new UserProfileStatsDto
+        {
+            UserId = user.Id,
+            Username = user.Username,
+            Role = user.Role.ToString(),
+            CommissionPercent = user.CommissionPercent,
+            TotalOrders = orderWorkers.Count,
+            TotalEarned = orderWorkers.Sum(ow => ow.EarnedAmount ?? 0),
+            Orders = orderWorkers
+                .OrderByDescending(ow => ow.Order.OrderDate)
+                .Select(ow => new UserOrderDto
+                {
+                    OrderId = ow.Order.Id,
+                    ClientName = ow.Order.Client.Name,
+                    OrderDate = ow.Order.OrderDate ?? DateTime.MinValue,
+                    EarnedAmount = ow.EarnedAmount ?? 0,
+                    Services = ow.Order.Orderservices.Select(os => os.Service.Name).ToList()
+                })
+                .ToList()
+        };
+    }
 }

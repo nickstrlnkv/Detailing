@@ -22,6 +22,8 @@ public class OrderService : IOrderService
             .Include(o => o.Client)
             .Include(o => o.Orderworkers)
                 .ThenInclude(ow => ow.User)
+            .Include(o => o.Orderservices)
+                .ThenInclude(os => os.Service)
             .Select(o => new OrderDto
             {
                 Id = o.Id,
@@ -44,6 +46,13 @@ public class OrderService : IOrderService
                     Username = ow.User.Username,
                     CommissionPercent = ow.CommissionPercent,
                     EarnedAmount = ow.EarnedAmount
+                }).ToList(),
+                Services = o.Orderservices.Select(os => new OrderServiceDetailDto
+                {
+                    Id = os.Id,
+                    ServiceId = os.ServiceId,
+                    ServiceName = os.Service.Name,
+                    CustomPrice = os.CustomPrice
                 }).ToList()
             })
             .ToListAsync();
@@ -55,6 +64,8 @@ public class OrderService : IOrderService
             .Include(o => o.Client)
             .Include(o => o.Orderworkers)
                 .ThenInclude(ow => ow.User)
+            .Include(o => o.Orderservices)
+                .ThenInclude(os => os.Service)
             .FirstOrDefaultAsync(o => o.Id == id);
 
         if (order == null) return null;
@@ -81,6 +92,13 @@ public class OrderService : IOrderService
                 Username = ow.User.Username,
                 CommissionPercent = ow.CommissionPercent,
                 EarnedAmount = ow.EarnedAmount
+            }).ToList(),
+            Services = order.Orderservices.Select(os => new OrderServiceDetailDto
+            {
+                Id = os.Id,
+                ServiceId = os.ServiceId,
+                ServiceName = os.Service.Name,
+                CustomPrice = os.CustomPrice
             }).ToList()
         };
     }

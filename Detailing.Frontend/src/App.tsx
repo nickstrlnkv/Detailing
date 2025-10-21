@@ -7,11 +7,14 @@ import LoginForm from './components/LoginForm';
 import Dashboard from './pages/Dashboard';
 import Reports from './pages/Reports';
 import Clients from './pages/Clients';
+import ClientDetails from './pages/ClientDetails';
 import Services from './pages/Services';
 import Orders from './pages/Orders';
 import Inventory from './pages/Inventory';
 import Settings from './pages/Settings';
 import About from './pages/About';
+import MyProfile from './pages/MyProfile';
+import UserProfile from './pages/UserProfile';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -42,10 +45,13 @@ function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/clients" element={<Clients />} />
+            <Route path="/clients/:id" element={<ClientDetails />} />
             <Route path="/services" element={<Services />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/my-profile" element={<MyProfile />} />
+            <Route path="/user-profile/:id" element={<UserProfile />} />
             <Route path="/about" element={<About />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

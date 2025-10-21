@@ -198,6 +198,13 @@ class ApiService {
     const response = await this.api.delete(`/user/${id}`);
     return response.data;
   }
+
+  async getUserProfileStats(userId: number, dateFrom?: string, dateTo?: string) {
+    const response = await this.api.get(`/user/${userId}/profile-stats`, {
+      params: { dateFrom, dateTo },
+    });
+    return response.data;
+  }
 }
 
 export const apiService = new ApiService();

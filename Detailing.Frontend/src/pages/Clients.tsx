@@ -1,13 +1,30 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Edit2, Trash2, Phone, Car, X } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { Client, CreateClientRequest } from '../types/api';
+import { ClientSource } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { formatPhoneDisplay, formatPhoneInput, normalizePhone } from '../utils/phoneFormat';
 
+const getSourceLabel = (source: string): string => {
+  const labels: Record<string, string> = {
+    'Instagram': 'Instagram',
+    'Telegram': 'Telegram',
+    'VK': 'VK',
+    'TwoGIS': '2GIS',
+    'YandexMaps': 'Яндекс Карты',
+    'Avito': 'Авито',
+    'Friend': 'От друга',
+    'Other': 'Другое',
+  };
+  return labels[source] || source || 'Неизвестно';
+};
+
 export default function Clients() {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
@@ -67,6 +84,7 @@ export default function Clients() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const rawPhone = formData.get('phoneNumber') as string;
+    const sourceValue = formData.get('source') as string;
     const data: CreateClientRequest = {
       name: formData.get('name') as string,
       phoneNumber: rawPhone ? normalizePhone(rawPhone) : undefined,
@@ -74,6 +92,7 @@ export default function Clients() {
       carModel: formData.get('carModel') as string || undefined,
       carColor: formData.get('carColor') as string || undefined,
       vehicleRegistrationPlate: formData.get('vehicleRegistrationPlate') as string || undefined,
+      source: sourceValue ? parseInt(sourceValue) as ClientSource : undefined,
     };
 
     if (editingClient) {
@@ -162,6 +181,9 @@ export default function Clients() {
                     Автомобиль
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Источник
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата добавления
                   </th>
                   <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -173,7 +195,12 @@ export default function Clients() {
                 {paginatedClients.map((client) => (
                   <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{client.name}</div>
+                      <button
+                        onClick={() => navigate(`/clients/${client.id}`)}
+                        className="text-sm font-medium text-primary-600 dark:text-primary-400 hover:text-primary-800 dark:hover:text-primary-300 hover:underline transition-colors"
+                      >
+                        {client.name}
+                      </button>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       {client.phoneNumber && (
@@ -198,6 +225,13 @@ export default function Clients() {
                       ) : (
                         <span className="text-gray-400 dark:text-gray-500 text-sm">—</span>
                       )}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                      {client.source !== undefined && client.source !== null ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                          {getSourceLabel(String(client.source))}
+                        </span>
+                      ) : '—'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {client.createdAt ? format(new Date(client.createdAt), 'dd.MM.yyyy', { locale: ru }) : '-'}
@@ -392,6 +426,28 @@ export default function Clients() {
                       placeholder="А1В23БВ777"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label htmlFor="source" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Откуда пришёл клиент
+                  </label>
+                  <select
+                    id="source"
+                    name="source"
+                    defaultValue={editingClient?.source || ''}
+                    className="input w-full"
+                  >
+                    <option value="">Не указано</option>
+                    <option value={ClientSource.Instagram}>Instagram</option>
+                    <option value={ClientSource.Telegram}>Telegram</option>
+                    <option value={ClientSource.VK}>VK</option>
+                    <option value={ClientSource.TwoGIS}>2GIS</option>
+                    <option value={ClientSource.YandexMaps}>Яндекс Карты</option>
+                    <option value={ClientSource.Avito}>Авито</option>
+                    <option value={ClientSource.Friend}>От друга</option>
+                    <option value={ClientSource.Other}>Другое</option>
+                  </select>
                 </div>
 
                 <div className="flex justify-end space-x-3 pt-4">

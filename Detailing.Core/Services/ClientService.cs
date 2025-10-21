@@ -40,6 +40,7 @@ public class ClientService : IClientService
                 CarModel = c.CarModel,
                 CarColor = c.CarColor,
                 VehicleRegistrationPlate = c.VehicleRegistrationPlate,
+                Source = c.Source,
                 CreatedAt = c.CreatedAt
             })
             .ToListAsync();
@@ -59,6 +60,7 @@ public class ClientService : IClientService
             CarModel = c.CarModel,
             CarColor = c.CarColor,
             VehicleRegistrationPlate = c.VehicleRegistrationPlate,
+            Source = c.Source,
             CreatedAt = c.CreatedAt
         };
     }
@@ -73,6 +75,7 @@ public class ClientService : IClientService
             CarModel = dto.CarModel,
             CarColor = dto.CarColor,
             VehicleRegistrationPlate = dto.VehicleRegistrationPlate,
+            Source = dto.Source,
             CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
 
         };
@@ -89,6 +92,7 @@ public class ClientService : IClientService
             CarModel = client.CarModel,
             CarColor = client.CarColor,
             VehicleRegistrationPlate = client.VehicleRegistrationPlate,
+            Source = client.Source,
             CreatedAt = client.CreatedAt
         };
     }
@@ -104,6 +108,7 @@ public class ClientService : IClientService
         client.CarModel = dto.CarModel;
         client.CarColor = dto.CarColor;
         client.VehicleRegistrationPlate = dto.VehicleRegistrationPlate;
+        client.Source = dto.Source;
 
         await _context.SaveChangesAsync();
 
@@ -116,6 +121,7 @@ public class ClientService : IClientService
             CarModel = client.CarModel,
             CarColor = client.CarColor,
             VehicleRegistrationPlate = client.VehicleRegistrationPlate,
+            Source = client.Source,
             CreatedAt = client.CreatedAt
         };
     }

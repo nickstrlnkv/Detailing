@@ -1,4 +1,6 @@
-﻿namespace Detailing.Core.Entities;
+using Detailing.Core.Enums;
+
+namespace Detailing.Core.Entities;
 
 
 public partial class Client
@@ -16,6 +18,8 @@ public partial class Client
     public string? CarColor { get; set; }
 
     public string? VehicleRegistrationPlate { get; set; }
+
+    public ClientSource? Source { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

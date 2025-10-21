@@ -18,4 +18,5 @@ public class OrderDto
     public decimal Profit { get; set; }
     public DateTime OrderDate { get; set; }
     public List<OrderWorkerDto> Workers { get; set; } = new();
+    public List<OrderServiceDetailDto> Services { get; set; } = new();
 }

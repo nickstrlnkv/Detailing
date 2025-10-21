@@ -1,3 +1,5 @@
+using Detailing.Core.Enums;
+
 namespace Detailing.Core.DTOs.Client;
 
 public class ClientDto
@@ -9,5 +11,6 @@ public class ClientDto
     public string? CarModel { get; set; }
     public string? CarColor { get; set; }
     public string? VehicleRegistrationPlate { get; set; }
+    public ClientSource? Source { get; set; }
     public DateTime? CreatedAt { get; set; }
 }
