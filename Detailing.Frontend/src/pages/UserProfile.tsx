@@ -6,6 +6,7 @@ import { apiService } from '../services/api';
 import type { UserProfileStats, User } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import WorkerRatings from '../components/WorkerRatings';
 
 export default function UserProfile() {
   const { id } = useParams<{ id: string }>();
@@ -215,6 +216,11 @@ export default function UserProfile() {
           </div>
         )}
       </div>
+
+      {/* Worker Ratings */}
+      {user && user.role === 'Worker' && (
+        <WorkerRatings workerId={Number(id)} />
+      )}
     </div>
   );
 }

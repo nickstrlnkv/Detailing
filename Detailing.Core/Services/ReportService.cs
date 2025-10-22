@@ -16,8 +16,11 @@ public class ReportService : IReportService
 
     public async Task<RevenueReportDto> GetRevenueReportAsync(DateTime startDate, DateTime endDate)
     {
+        // Включаем весь конечный день (до 23:59:59)
+        var endDateInclusive = endDate.Date.AddDays(1).AddTicks(-1);
+        
         var stats = await _context.Orders
-            .Where(o => o.OrderDate >= startDate && o.OrderDate <= endDate)
+            .Where(o => o.OrderDate >= startDate && o.OrderDate <= endDateInclusive)
             .GroupBy(o => 1)
             .Select(g => new
             {
@@ -39,10 +42,13 @@ public class ReportService : IReportService
 
     public async Task<List<ServiceStatsDto>> GetServiceStatsAsync(DateTime startDate, DateTime endDate)
     {
+        // Включаем весь конечный день (до 23:59:59)
+        var endDateInclusive = endDate.Date.AddDays(1).AddTicks(-1);
+        
         var serviceStats = await _context.Orderservices
             .Include(os => os.Service)
             .Include(os => os.Order)
-            .Where(os => os.Order.OrderDate >= startDate && os.Order.OrderDate <= endDate)
+            .Where(os => os.Order.OrderDate >= startDate && os.Order.OrderDate <= endDateInclusive)
             .GroupBy(os => new { os.Service.Name })
             .Select(g => new ServiceStatsDto
             {
@@ -58,15 +64,19 @@ public class ReportService : IReportService
 
     public async Task<List<WorkerStatsDto>> GetWorkerStatsAsync(DateTime startDate, DateTime endDate)
     {
+        // Включаем весь конечный день (до 23:59:59)
+        var endDateInclusive = endDate.Date.AddDays(1).AddTicks(-1);
+        
         var workerStats = await _context.Set<Entities.OrderWorker>()
             .Include(ow => ow.User)
             .Include(ow => ow.Order)
-            .Where(ow => ow.Order.OrderDate >= startDate && ow.Order.OrderDate <= endDate)
-            .GroupBy(ow => new { ow.UserId, ow.User.Username, ow.User.Role })
+            .Where(ow => ow.Order.OrderDate >= startDate && ow.Order.OrderDate <= endDateInclusive)
+            .GroupBy(ow => new { ow.UserId, ow.User.Username, ow.User.Name, ow.User.Role })
             .Select(g => new WorkerStatsDto
             {
                 UserId = g.Key.UserId,
                 Username = g.Key.Username,
+                Name = g.Key.Name,
                 Role = g.Key.Role.ToString(),
                 OrdersCompleted = g.Count(),
                 TotalEarned = g.Sum(ow => ow.EarnedAmount ?? 0)
@@ -79,8 +89,11 @@ public class ReportService : IReportService
 
     public async Task<List<TimeSeriesDataPointDto>> GetTimeSeriesDataAsync(DateTime startDate, DateTime endDate)
     {
+        // Включаем весь конечный день (до 23:59:59)
+        var endDateInclusive = endDate.Date.AddDays(1).AddTicks(-1);
+        
         var orders = await _context.Orders
-            .Where(o => o.OrderDate >= startDate && o.OrderDate <= endDate && o.OrderDate != null)
+            .Where(o => o.OrderDate >= startDate && o.OrderDate <= endDateInclusive && o.OrderDate != null)
             .OrderBy(o => o.OrderDate)
             .ToListAsync();
 

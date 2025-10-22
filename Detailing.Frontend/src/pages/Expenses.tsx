@@ -58,7 +58,12 @@ export default function Expenses() {
   const [selectedBalance, setSelectedBalance] = useState<Balance | null>(null);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filterType, setFilterType] = useState<string>('all');
+  const [filterPaymentType, setFilterPaymentType] = useState<string>('all');
+  const [filterEmployee, setFilterEmployee] = useState<string>('all');
   const queryClient = useQueryClient();
+  const itemsPerPage = 10;
 
   const { data: balances = [], isLoading: balancesLoading } = useQuery<Balance[]>({
     queryKey: ['balances'],
@@ -74,6 +79,20 @@ export default function Expenses() {
     queryKey: ['users'],
     queryFn: () => apiService.getUsers(),
   });
+
+  // Filter and paginate transactions
+  const filteredTransactions = transactions.filter(transaction => {
+    if (filterType !== 'all' && transaction.transactionType !== filterType) return false;
+    if (filterPaymentType !== 'all' && transaction.paymentType !== filterPaymentType) return false;
+    if (filterEmployee !== 'all' && transaction.username !== filterEmployee) return false;
+    return true;
+  });
+
+  const totalPages = Math.ceil(filteredTransactions.length / itemsPerPage);
+  const paginatedTransactions = filteredTransactions.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   const paySalaryMutation = useMutation({
     mutationFn: (data: PaySalaryRequest) => apiService.paySalary(data),
@@ -235,6 +254,67 @@ export default function Expenses() {
       {/* Transactions History */}
       <div className="card">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">История транзакций</h2>
+        
+        {/* Filters */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Тип транзакции
+            </label>
+            <select
+              value={filterType}
+              onChange={(e) => {
+                setFilterType(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input w-full"
+            >
+              <option value="all">Все типы</option>
+              <option value="Income">Доход</option>
+              <option value="Expense">Расход</option>
+              <option value="SalaryPayment">Зарплата</option>
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Способ оплаты
+            </label>
+            <select
+              value={filterPaymentType}
+              onChange={(e) => {
+                setFilterPaymentType(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input w-full"
+            >
+              <option value="all">Все способы</option>
+              <option value="BankTerminal">Банковский терминал</option>
+              <option value="Cash">Наличные</option>
+              <option value="Card">Карта</option>
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Сотрудник
+            </label>
+            <select
+              value={filterEmployee}
+              onChange={(e) => {
+                setFilterEmployee(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="input w-full"
+            >
+              <option value="all">Все сотрудники</option>
+              {users.filter(u => u.role === 'Worker').map(user => (
+                <option key={user.id} value={user.username}>{user.username}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        
         {transactionsLoading ? (
           <div className="text-center py-8">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
@@ -269,7 +349,7 @@ export default function Expenses() {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {transactions.map((transaction) => (
+                {paginatedTransactions.map((transaction) => (
                   <tr key={transaction.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {transaction.createdAt ? format(new Date(transaction.createdAt), 'dd.MM.yyyy HH:mm', { locale: ru }) : '-'}
@@ -295,7 +375,9 @@ export default function Expenses() {
                       {transaction.description || '-'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      {transaction.username || '-'}
+                      {transaction.username ? 
+                        `${transaction.username}${transaction.name ? ` (${transaction.name})` : ''}` 
+                        : '-'}
                     </td>
                     <td className={`px-6 py-4 whitespace-nowrap text-right text-sm font-medium ${
                       transaction.amount >= 0 
@@ -308,6 +390,46 @@ export default function Expenses() {
                 ))}
               </tbody>
             </table>
+            
+            {/* Pagination */}
+            {filteredTransactions.length > itemsPerPage && (
+              <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 dark:border-gray-700">
+                <div className="text-sm text-gray-700 dark:text-gray-300">
+                  Показано {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredTransactions.length)} из {filteredTransactions.length}
+                </div>
+                <div className="flex space-x-2">
+                  <button
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                    className="px-3 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Назад
+                  </button>
+                  <div className="flex items-center space-x-1">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`px-3 py-1 text-sm rounded-md ${
+                          currentPage === page
+                            ? 'bg-primary-600 text-white'
+                            : 'border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    disabled={currentPage === totalPages}
+                    className="px-3 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Вперед
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -343,7 +465,7 @@ export default function Expenses() {
                       .filter(user => (user.balance || 0) > 0)
                       .map((user) => (
                         <option key={user.id} value={user.id}>
-                          {user.username} (Баланс: ₽{(user.balance || 0).toLocaleString()})
+                          {user.username}{user.name ? ` (${user.name})` : ''} - Баланс: ₽{(user.balance || 0).toLocaleString()}
                         </option>
                       ))}
                   </select>

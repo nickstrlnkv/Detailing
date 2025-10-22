@@ -7,6 +7,8 @@ public partial class User
 
     public string Username { get; set; } = null!;
 
+    public string? Name { get; set; }
+
     public string PasswordHash { get; set; } = null!;
 
     public UserRole Role { get; set; } = UserRole.Worker;

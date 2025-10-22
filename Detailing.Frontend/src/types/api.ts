@@ -35,6 +35,7 @@ export interface ServiceStats {
 export interface WorkerStats {
   userId: number;
   username: string;
+  name?: string;
   role: string;
   ordersCompleted: number;
   totalEarned: number;
@@ -108,6 +109,7 @@ export interface OrderWorker {
   id: number;
   userId: number;
   username: string;
+  name?: string;
   commissionPercent?: number;
   earnedAmount?: number;
 }
@@ -132,6 +134,9 @@ export interface Order {
   totalAmount: number;
   totalCost: number;
   profit: number;
+  paymentType?: string;
+  acquiringFee?: number;
+  overheadAmount?: number;
   status: OrderStatus;
   workers: OrderWorker[];
   services: OrderServiceDetail[];
@@ -160,6 +165,7 @@ export interface CreateOrderRequest {
     userId: number;
     commissionPercent: number;
   }>;
+  overheadAmount?: number;
 }
 
 export interface UpdateOrderRequest {
@@ -186,6 +192,7 @@ export interface InventoryItem {
   quantity: number;
   unit: string;
   costPrice: number;
+  paymentType?: string;
   createdAt: string;
 }
 
@@ -194,6 +201,7 @@ export interface CreateInventoryItemRequest {
   quantity: number;
   unit: string;
   costPrice: number;
+  paymentType?: string;
 }
 
 export interface UpdateInventoryItemRequest extends Partial<CreateInventoryItemRequest> {
@@ -204,6 +212,7 @@ export interface UpdateInventoryItemRequest extends Partial<CreateInventoryItemR
 export interface User {
   id: number;
   username: string;
+  name?: string;
   role: UserRole;
   commissionPercent?: number;
   balance?: number;
@@ -218,9 +227,26 @@ export interface UserOrder {
   services: string[];
 }
 
+export interface WorkerRating {
+  id: number;
+  orderId: number;
+  workerId: number;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+}
+
+export interface CreateWorkerRatingRequest {
+  orderId: number;
+  workerId: number;
+  rating: number;
+  comment?: string;
+}
+
 export interface UserProfileStats {
   userId: number;
   username: string;
+  name?: string;
   role: string;
   commissionPercent?: number;
   totalOrders: number;
@@ -237,6 +263,7 @@ export enum UserRole {
 
 export interface CreateUserRequest {
   username: string;
+  name?: string;
   password: string;
   role: UserRole;
   commissionPercent?: number;
@@ -274,6 +301,7 @@ export interface BalanceTransaction {
   description?: string;
   userId?: number;
   username?: string;
+  name?: string;
   orderId?: number;
   createdAt: string;
 }

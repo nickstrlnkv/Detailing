@@ -40,12 +40,14 @@ public class OrderService : IOrderService
                 Profit = o.Profit ?? 0,
                 PaymentType = o.PaymentType,
                 AcquiringFee = o.AcquiringFee,
+                OverheadAmount = o.OverheadAmount,
                 OrderDate = o.OrderDate ?? DateTime.MinValue,
                 Workers = o.Orderworkers.Select(ow => new OrderWorkerDto
                 {
                     Id = ow.Id,
                     UserId = ow.UserId,
                     Username = ow.User.Username,
+                    Name = ow.User.Name,
                     CommissionPercent = ow.CommissionPercent,
                     EarnedAmount = ow.EarnedAmount
                 }).ToList(),
@@ -88,12 +90,14 @@ public class OrderService : IOrderService
             Profit = order.Profit ?? 0,
             PaymentType = order.PaymentType,
             AcquiringFee = order.AcquiringFee,
+            OverheadAmount = order.OverheadAmount,
             OrderDate = order.OrderDate ?? DateTime.MinValue,
             Workers = order.Orderworkers.Select(ow => new OrderWorkerDto
             {
                 Id = ow.Id,
                 UserId = ow.UserId,
                 Username = ow.User.Username,
+                Name = ow.User.Name,
                 CommissionPercent = ow.CommissionPercent,
                 EarnedAmount = ow.EarnedAmount
             }).ToList(),
@@ -140,8 +144,9 @@ public class OrderService : IOrderService
                 }
             }
             
-            // Обновляем total_amount заказа
-            order.TotalAmount = totalAmount;
+            // Обновляем total_amount заказа (включая амортизацию)
+            order.TotalAmount = totalAmount + (dto.OverheadAmount ?? 0);
+            order.OverheadAmount = dto.OverheadAmount;
             await _context.SaveChangesAsync();
         }
 

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { WorkerRating, CreateWorkerRatingRequest } from '../types/api';
 
 class ApiService {
   private api;
@@ -231,6 +232,27 @@ class ApiService {
 
   async updateAcquiringFee(id: number, feePercent: number) {
     const response = await this.api.put(`/balance/${id}/acquiring-fee`, feePercent);
+    return response.data;
+  }
+
+  // Worker Ratings
+  async getWorkerRatings(workerId: number): Promise<WorkerRating[]> {
+    const response = await this.api.get(`/workerrating/worker/${workerId}`);
+    return response.data;
+  }
+
+  async getOrderRatings(orderId: number): Promise<WorkerRating[]> {
+    const response = await this.api.get(`/workerrating/order/${orderId}`);
+    return response.data;
+  }
+
+  async getWorkerAverageRating(workerId: number): Promise<{ averageRating: number }> {
+    const response = await this.api.get(`/workerrating/worker/${workerId}/average`);
+    return response.data;
+  }
+
+  async createWorkerRating(data: CreateWorkerRatingRequest): Promise<WorkerRating> {
+    const response = await this.api.post('/workerrating', data);
     return response.data;
   }
 }

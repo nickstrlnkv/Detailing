@@ -44,6 +44,8 @@ public partial class DetailingDatabaseContext : DbContext
 
     public virtual DbSet<BalanceTransaction> BalanceTransactions { get; set; }
 
+    public virtual DbSet<WorkerRating> WorkerRatings { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -348,6 +350,9 @@ public partial class DetailingDatabaseContext : DbContext
             entity.Property(e => e.Username)
                 .HasMaxLength(100)
                 .HasColumnName("username");
+            entity.Property(e => e.Name)
+                .HasMaxLength(100)
+                .HasColumnName("name");
         });
 
         modelBuilder.Entity<Balance>(entity =>
@@ -416,6 +421,32 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasForeignKey(d => d.OrderId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("balance_transaction_order_id_fkey");
+        });
+
+        modelBuilder.Entity<WorkerRating>(entity =>
+        {
+            entity.ToTable("worker_ratings");
+
+            entity.HasKey(e => e.Id).HasName("worker_ratings_pkey");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.WorkerId).HasColumnName("worker_id");
+            entity.Property(e => e.Rating).HasColumnName("rating");
+            entity.Property(e => e.Comment).HasColumnName("comment");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.Order).WithMany()
+                .HasForeignKey(d => d.OrderId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_worker_ratings_order");
+
+            entity.HasOne(d => d.Worker).WithMany()
+                .HasForeignKey(d => d.WorkerId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_worker_ratings_worker");
         });
 
         OnModelCreatingPartial(modelBuilder);

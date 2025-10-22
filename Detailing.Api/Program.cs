@@ -22,6 +22,7 @@ public class Program
         builder.Services.AddScoped<IReportService, ReportService>();
         builder.Services.AddScoped<IUserService, UserService>();
         builder.Services.AddScoped<IBalanceService, BalanceService>();
+        builder.Services.AddScoped<WorkerRatingService>();
         builder.Services.AddScoped<ActivationService>();
         builder.Services.AddScoped<DatabaseInitializationService>();
 

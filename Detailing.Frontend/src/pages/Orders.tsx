@@ -45,6 +45,9 @@ export default function Orders() {
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [inventoryUsages, setInventoryUsages] = useState<{inventoryItemId: number; quantity: string}[]>([]);
   const [selectedPaymentType, setSelectedPaymentType] = useState<string>('Cash');
+  const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
+  const [orderToRate, setOrderToRate] = useState<Order | null>(null);
+  const [workerRatings, setWorkerRatings] = useState<{workerId: number; rating: number; comment: string}[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
@@ -217,9 +220,19 @@ export default function Orders() {
       queryClient.invalidateQueries({ queryKey: ['orders'] });
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
       
-      // Закрываем модальное окно и сбрасываем состояние
-      setIsInventoryModalOpen(false);
-      setSelectedOrderId(null);
+      // После сохранения расходников, открываем модальное окно оценки
+      const order = orders.find(o => o.id === selectedOrderId);
+      if (order && order.workers && order.workers.length > 0) {
+        setOrderToRate(order);
+        setWorkerRatings(order.workers.map(w => ({ workerId: w.userId, rating: 0, comment: '' })));
+        setIsInventoryModalOpen(false);
+        setIsRatingModalOpen(true);
+      } else {
+        // Если нет работников, просто закрываем модальное окно
+        setIsInventoryModalOpen(false);
+        setSelectedOrderId(null);
+      }
+      
       setInventoryUsages([]);
       setSelectedPaymentType('Cash');
     } catch (error) {
@@ -273,6 +286,42 @@ export default function Orders() {
       setIsInventoryModalOpen(true);
     } else {
       updateStatusMutation.mutate({ id: orderId, status: newStatus });
+    }
+  };
+
+  const handleRatingSubmit = async () => {
+    if (!orderToRate) return;
+
+    // Проверяем, что все оценки проставлены
+    const hasUnratedWorkers = workerRatings.some(r => r.rating === 0);
+    if (hasUnratedWorkers) {
+      alert('Пожалуйста, поставьте оценку всем работникам');
+      return;
+    }
+
+    try {
+      // Сохраняем оценки для каждого работника
+      await Promise.all(
+        workerRatings.map(rating =>
+          apiService.createWorkerRating({
+            orderId: orderToRate.id,
+            workerId: rating.workerId,
+            rating: rating.rating,
+            comment: rating.comment || undefined
+          })
+        )
+      );
+
+      // Закрываем модальное окно и сбрасываем состояние
+      setIsRatingModalOpen(false);
+      setOrderToRate(null);
+      setWorkerRatings([]);
+      setSelectedOrderId(null);
+      
+      alert('Оценки успешно сохранены!');
+    } catch (error) {
+      console.error('Ошибка при сохранении оценок:', error);
+      alert('Ошибка при сохранении оценок. Возможно, оценки уже были поставлены.');
     }
   };
 
@@ -435,6 +484,9 @@ export default function Orders() {
                     Сумма
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Амортизация
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Прибыль
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -482,6 +534,9 @@ export default function Orders() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                       ₽{order.totalAmount.toLocaleString()}
                     </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                      ₽{(order.overheadAmount || 0).toLocaleString()}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
                       ₽{order.profit.toLocaleString()}
                     </td>
@@ -490,7 +545,7 @@ export default function Orders() {
                         <div className="text-sm text-gray-900 dark:text-gray-100">
                           {order.workers.map((worker, idx) => (
                             <div key={worker.id} className="text-xs">
-                              {worker.username}
+                              {worker.username}{worker.name ? ` (${worker.name})` : ''}
                             </div>
                           ))}
                         </div>
@@ -600,19 +655,19 @@ export default function Orders() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const formData = new FormData(e.currentTarget);
+                  const formDataClient = new FormData(e.currentTarget);
 
                   // Handle client creation if new client
                   if (isNewClient) {
-                    const rawPhone = formData.get('clientPhone') as string;
-                    const sourceValue = formData.get('source') as string;
+                    const rawPhone = formDataClient.get('clientPhone') as string;
+                    const sourceValue = formDataClient.get('source') as string;
                     const clientData: CreateClientRequest = {
-                      name: formData.get('clientName') as string,
+                      name: formDataClient.get('clientName') as string,
                       phoneNumber: rawPhone ? normalizePhone(rawPhone) : undefined,
-                      carManufacturer: formData.get('carManufacturer') as string || undefined,
-                      carModel: formData.get('carModel') as string || undefined,
-                      carColor: formData.get('carColor') as string || undefined,
-                      vehicleRegistrationPlate: formData.get('vehicleRegistrationPlate') as string || undefined,
+                      carManufacturer: formDataClient.get('carManufacturer') as string || undefined,
+                      carModel: formDataClient.get('carModel') as string || undefined,
+                      carColor: formDataClient.get('carColor') as string || undefined,
+                      vehicleRegistrationPlate: formDataClient.get('vehicleRegistrationPlate') as string || undefined,
                       source: sourceValue ? parseInt(sourceValue) as ClientSource : undefined,
                     };
                     createClientMutation.mutate(clientData);
@@ -631,13 +686,17 @@ export default function Orders() {
                   }
 
                   // Prepare order data
+                  const formData = new FormData(e.currentTarget);
+                  const overheadAmount = formData.get('overheadAmount') as string;
+                  
                   const orderData = {
                     clientId: selectedClientId,
                     services: orderServices.map(s => ({
                       serviceId: s.serviceId,
                       customPrice: s.useBasePrice ? null : parseFloat(s.customPrice) || null
                     })),
-                    workerIds: selectedWorkers.length > 0 ? selectedWorkers : undefined
+                    workerIds: selectedWorkers.length > 0 ? selectedWorkers : undefined,
+                    overheadAmount: overheadAmount ? parseFloat(overheadAmount) : undefined
                   };
 
                   createMutation.mutate(orderData);
@@ -990,7 +1049,9 @@ export default function Orders() {
                               />
                               <div className="flex items-center flex-1">
                                 <User className="h-4 w-4 mr-2 text-gray-400 dark:text-gray-500" />
-                                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{user.username}</span>
+                                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                  {user.username}{user.name ? ` (${user.name})` : ''}
+                                </span>
                               </div>
                               {selectedWorkers.includes(user.id) && (
                                 <Check className="h-4 w-4 text-primary-600 dark:text-primary-400" />
@@ -1003,6 +1064,28 @@ export default function Orders() {
                             )}
                           </label>
                         ))}
+                      </div>
+                    </div>
+
+                    {/* Overhead Amount Section */}
+                    <div className="border-t pt-4">
+                      <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Дополнительные расходы</h3>
+                      <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                        <label htmlFor="overheadAmount" className="block text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                          Амортизация (₽)
+                        </label>
+                        <input
+                          id="overheadAmount"
+                          name="overheadAmount"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          className="input w-full mb-2"
+                          placeholder="0.00"
+                        />
+                        <p className="text-xs text-gray-600 dark:text-gray-400">
+                          Дополнительная финансовая нагрузка (износ оборудования, электроэнергия, аренда и т.д.). Будет добавлена к сумме заказа.
+                        </p>
                       </div>
                     </div>
 
@@ -1168,6 +1251,119 @@ export default function Orders() {
                   className="btn btn-primary"
                 >
                   Завершить заказ
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rating Modal */}
+      {isRatingModalOpen && orderToRate && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                  Оценка работников - Заказ #{orderToRate.id}
+                </h2>
+                <button
+                  onClick={() => {
+                    setIsRatingModalOpen(false);
+                    setOrderToRate(null);
+                    setWorkerRatings([]);
+                    setSelectedOrderId(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                {orderToRate.workers.map((worker, index) => {
+                  const rating = workerRatings.find(r => r.workerId === worker.userId);
+                  if (!rating) return null;
+
+                  return (
+                    <div key={worker.userId} className="p-4 border border-gray-200 dark:border-gray-700 rounded-lg">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center">
+                          <User className="h-5 w-5 mr-2 text-gray-400" />
+                          <span className="font-medium text-gray-900 dark:text-gray-100">
+                            {worker.username}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Star Rating */}
+                      <div className="mb-4">
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Оценка *
+                        </label>
+                        <div className="flex space-x-2">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => {
+                                const updated = [...workerRatings];
+                                updated[index] = { ...updated[index], rating: star };
+                                setWorkerRatings(updated);
+                              }}
+                              className={`text-3xl transition-colors ${
+                                star <= rating.rating
+                                  ? 'text-yellow-400 hover:text-yellow-500'
+                                  : 'text-gray-300 dark:text-gray-600 hover:text-yellow-300'
+                              }`}
+                            >
+                              ★
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Comment */}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                          Комментарий (опционально)
+                        </label>
+                        <textarea
+                          value={rating.comment}
+                          onChange={(e) => {
+                            const updated = [...workerRatings];
+                            updated[index] = { ...updated[index], comment: e.target.value };
+                            setWorkerRatings(updated);
+                          }}
+                          placeholder="Напишите комментарий..."
+                          className="input w-full"
+                          rows={3}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex justify-end space-x-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRatingModalOpen(false);
+                    setOrderToRate(null);
+                    setWorkerRatings([]);
+                    setSelectedOrderId(null);
+                  }}
+                  className="btn btn-secondary"
+                >
+                  Пропустить
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRatingSubmit}
+                  className="btn btn-primary"
+                >
+                  Сохранить оценки
                 </button>
               </div>
             </div>

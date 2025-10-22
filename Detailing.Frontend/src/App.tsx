@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthStore } from './store/authStore';
 import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
 import LoginForm from './components/LoginForm';
 import Dashboard from './pages/Dashboard';
 import Reports from './pages/Reports';
@@ -43,19 +44,55 @@ function App() {
       <Router>
         <Layout>
           <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/clients" element={<Clients />} />
-            <Route path="/clients/:id" element={<ClientDetails />} />
-            <Route path="/services" element={<Services />} />
-            <Route path="/orders" element={<Orders />} />
-            <Route path="/inventory" element={<Inventory />} />
+            <Route path="/" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <Dashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/reports" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <Reports />
+              </ProtectedRoute>
+            } />
+            <Route path="/clients" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <Clients />
+              </ProtectedRoute>
+            } />
+            <Route path="/clients/:id" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <ClientDetails />
+              </ProtectedRoute>
+            } />
+            <Route path="/services" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin']}>
+                <Services />
+              </ProtectedRoute>
+            } />
+            <Route path="/orders" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <Orders />
+              </ProtectedRoute>
+            } />
+            <Route path="/inventory" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <Inventory />
+              </ProtectedRoute>
+            } />
+            <Route path="/expenses" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <Expenses />
+              </ProtectedRoute>
+            } />
             <Route path="/settings" element={<Settings />} />
-            <Route path="/expenses" element={<Expenses />} />
             <Route path="/my-profile" element={<MyProfile />} />
-            <Route path="/user-profile/:id" element={<UserProfile />} />
+            <Route path="/user-profile/:id" element={
+              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+                <UserProfile />
+              </ProtectedRoute>
+            } />
             <Route path="/about" element={<About />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/my-profile" replace />} />
           </Routes>
         </Layout>
       </Router>

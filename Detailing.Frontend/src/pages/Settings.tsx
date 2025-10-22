@@ -92,11 +92,13 @@ export default function Settings() {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const password = formData.get('password') as string;
+    const name = formData.get('name') as string;
     const commissionPercentStr = formData.get('commissionPercent') as string;
     const commissionPercent = commissionPercentStr ? parseFloat(commissionPercentStr) : 0;
 
     const data: CreateUserRequest = {
       username: formData.get('username') as string,
+      name: name || undefined,
       password: password,
       role: formData.get('role') as UserRole,
       commissionPercent: commissionPercent,
@@ -106,6 +108,7 @@ export default function Settings() {
       // Only include password if it was changed
       const updateData: Partial<CreateUserRequest> = {
         username: data.username,
+        name: name || undefined,
         role: data.role,
         commissionPercent: commissionPercent,
       };
@@ -169,7 +172,8 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Users list */}
+      {/* Users list - скрыто для Worker */}
+      {currentRole !== 'Worker' && (
       <div className="card">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Пользователи системы</h2>
         {isLoading ? (
@@ -273,6 +277,7 @@ export default function Settings() {
           </div>
         )}
       </div>
+      )}
 
       {/* System info */}
       <div className="card">
@@ -361,6 +366,23 @@ export default function Settings() {
                     defaultValue={editingUser?.username}
                     className="input w-full"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                    Настоящее имя
+                  </label>
+                  <input
+                    id="name"
+                    name="name"
+                    type="text"
+                    defaultValue={editingUser?.name || ''}
+                    className="input w-full"
+                    placeholder="Иван, Петр, Алексей..."
+                  />
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Настоящее имя пользователя для отображения в отчетах
+                  </p>
                 </div>
 
                 <div>

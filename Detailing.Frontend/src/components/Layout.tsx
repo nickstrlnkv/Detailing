@@ -26,16 +26,16 @@ interface LayoutProps {
 }
 
 const navigation = [
-  { name: 'Главная', href: '/', icon: Home },
-  { name: 'Отчеты', href: '/reports', icon: BarChart3 },
-  { name: 'Клиенты', href: '/clients', icon: Users },
-  { name: 'Услуги', href: '/services', icon: Wrench },
-  { name: 'Заказы', href: '/orders', icon: ShoppingCart },
-  { name: 'Инвентарь', href: '/inventory', icon: Package },
-  { name: 'Расходы', href: '/expenses', icon: Wallet },
-  { name: 'Мой профиль', href: '/my-profile', icon: UserIcon },
-  { name: 'Настройки', href: '/settings', icon: Settings },
-  { name: 'О приложении', href: '/about', icon: Info },
+  { name: 'Главная', href: '/', icon: Home, roles: ['Owner', 'Admin', 'Accountant'] },
+  { name: 'Отчеты', href: '/reports', icon: BarChart3, roles: ['Owner', 'Admin', 'Accountant'] },
+  { name: 'Клиенты', href: '/clients', icon: Users, roles: ['Owner', 'Admin', 'Accountant'] },
+  { name: 'Услуги', href: '/services', icon: Wrench, roles: ['Owner', 'Admin'] },
+  { name: 'Заказы', href: '/orders', icon: ShoppingCart, roles: ['Owner', 'Admin', 'Accountant'] },
+  { name: 'Инвентарь', href: '/inventory', icon: Package, roles: ['Owner', 'Admin', 'Accountant'] },
+  { name: 'Расходы', href: '/expenses', icon: Wallet, roles: ['Owner', 'Admin', 'Accountant'] },
+  { name: 'Мой профиль', href: '/my-profile', icon: UserIcon, roles: ['Owner', 'Admin', 'Accountant', 'Worker'] },
+  { name: 'Настройки', href: '/settings', icon: Settings, roles: ['Owner', 'Admin', 'Accountant', 'Worker'] },
+  { name: 'О приложении', href: '/about', icon: Info, roles: ['Owner', 'Admin', 'Accountant', 'Worker'] },
 ];
 
 export default function Layout({ children }: LayoutProps) {
@@ -47,6 +47,11 @@ export default function Layout({ children }: LayoutProps) {
   useEffect(() => {
     initializeTheme();
   }, [initializeTheme]);
+
+  // Фильтруем навигацию по роли пользователя
+  const filteredNavigation = navigation.filter(item => 
+    item.roles.includes(role || '')
+  );
 
   if (!isAuthenticated) {
     return <>{children}</>;
@@ -69,7 +74,7 @@ export default function Layout({ children }: LayoutProps) {
           </div>
           <nav className="flex-1 px-4 py-4">
             <ul className="space-y-2">
-              {navigation.map((item) => {
+              {filteredNavigation.map((item) => {
                 const isActive = location.pathname === item.href;
                 return (
                   <li key={item.name}>
@@ -101,7 +106,7 @@ export default function Layout({ children }: LayoutProps) {
           </div>
           <nav className="flex-1 px-4 py-4">
             <ul className="space-y-2">
-              {navigation.map((item) => {
+              {filteredNavigation.map((item) => {
                 const isActive = location.pathname === item.href;
                 return (
                   <li key={item.name}>

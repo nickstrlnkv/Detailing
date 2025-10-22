@@ -1,4 +1,5 @@
-﻿using Detailing.Core.Enums;
+using System.ComponentModel.DataAnnotations.Schema;
+using Detailing.Core.Enums;
 
 namespace Detailing.Core.Entities;
 
@@ -13,6 +14,9 @@ public partial class InventoryItem
     public UnitType Unit { get; set; }
 
     public decimal CostPrice { get; set; }
+
+    [Column("payment_type")]
+    public string? PaymentType { get; set; }
 
     public DateTime? CreatedAt { get; set; }
 

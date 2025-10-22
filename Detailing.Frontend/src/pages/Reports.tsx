@@ -537,7 +537,9 @@ export default function Reports() {
                           <Users className="h-5 w-5 text-primary-600 dark:text-primary-400" />
                         </div>
                         <div className="ml-4">
-                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{worker.username}</div>
+                          <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {worker.username}{worker.name ? ` (${worker.name})` : ''}
+                          </div>
                         </div>
                       </div>
                     </td>

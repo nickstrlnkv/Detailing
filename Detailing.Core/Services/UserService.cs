@@ -23,6 +23,7 @@ public class UserService : IUserService
             {
                 Id = u.Id,
                 Username = u.Username,
+                Name = u.Name,
                 Role = u.Role,
                 CommissionPercent = u.CommissionPercent,
                 Balance = u.Balance,
@@ -40,6 +41,7 @@ public class UserService : IUserService
         {
             Id = user.Id,
             Username = user.Username,
+            Name = user.Name,
             Role = user.Role,
             CommissionPercent = user.CommissionPercent,
             Balance = user.Balance,
@@ -58,6 +60,7 @@ public class UserService : IUserService
         var user = new User
         {
             Username = dto.Username,
+            Name = dto.Name,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             Role = dto.Role,
             CommissionPercent = dto.CommissionPercent ?? 0,
@@ -71,6 +74,7 @@ public class UserService : IUserService
         {
             Id = user.Id,
             Username = user.Username,
+            Name = user.Name,
             Role = user.Role,
             CommissionPercent = user.CommissionPercent,
             Balance = user.Balance,
@@ -91,6 +95,11 @@ public class UserService : IUserService
                 throw new InvalidOperationException("Пользователь с таким именем уже существует");
             }
             user.Username = dto.Username;
+        }
+
+        if (dto.Name != null)
+        {
+            user.Name = dto.Name;
         }
 
         if (dto.Password != null)
@@ -114,6 +123,7 @@ public class UserService : IUserService
         {
             Id = user.Id,
             Username = user.Username,
+            Name = user.Name,
             Role = user.Role,
             CommissionPercent = user.CommissionPercent,
             Balance = user.Balance,
@@ -151,7 +161,8 @@ public class UserService : IUserService
         }
         if (dateTo.HasValue)
         {
-            var endDate = dateTo.Value.AddDays(1).AddSeconds(-1);
+            // Включаем весь конечный день (до 23:59:59.9999999)
+            var endDate = dateTo.Value.Date.AddDays(1).AddTicks(-1);
             ordersQuery = ordersQuery.Where(ow => ow.Order.OrderDate <= endDate);
         }
 

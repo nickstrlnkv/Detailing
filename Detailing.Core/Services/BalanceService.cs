@@ -46,7 +46,9 @@ public class BalanceService : IBalanceService
 
         if (to.HasValue)
         {
-            query = query.Where(bt => bt.CreatedAt <= to.Value);
+            // Включаем весь конечный день (до 23:59:59)
+            var toInclusive = to.Value.Date.AddDays(1).AddTicks(-1);
+            query = query.Where(bt => bt.CreatedAt <= toInclusive);
         }
 
         var transactions = await query
@@ -63,6 +65,7 @@ public class BalanceService : IBalanceService
             Description = bt.Description,
             UserId = bt.UserId,
             Username = bt.User?.Username,
+            Name = bt.User?.Name,
             OrderId = bt.OrderId,
             CreatedAt = bt.CreatedAt
         }).ToList();

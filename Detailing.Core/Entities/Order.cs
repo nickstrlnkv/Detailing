@@ -22,6 +22,9 @@ public partial class Order
     [Column("acquiring_fee")]
     public decimal? AcquiringFee { get; set; }
 
+    [Column("overhead_amount")]
+    public decimal? OverheadAmount { get; set; }
+
     public virtual Client Client { get; set; } = null!;
 
     [Column("status")]

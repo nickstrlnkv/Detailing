@@ -76,9 +76,26 @@ public class UserController : ControllerBase
     }
 
     [HttpGet("{id}/profile-stats")]
-    [Authorize] // Allow any authenticated user
+    [AllowAnonymous] // Переопределяем ограничение ролей на уровне класса
+    [Authorize] // Но требуем авторизацию
     public async Task<IActionResult> GetProfileStats(int id, [FromQuery] DateTime? dateFrom = null, [FromQuery] DateTime? dateTo = null)
     {
+        // Получаем ID текущего пользователя из токена
+        var currentUserIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+        if (currentUserIdClaim == null)
+            return Unauthorized();
+
+        var currentUserId = int.Parse(currentUserIdClaim.Value);
+        var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+
+        // Проверяем права доступа:
+        // 1. Пользователь может просматривать свой собственный профиль
+        // 2. Owner и Admin могут просматривать любые профили
+        if (currentUserId != id && currentUserRole != "Owner" && currentUserRole != "Admin")
+        {
+            return Forbid();
+        }
+
         var stats = await _userService.GetProfileStatsAsync(id, dateFrom, dateTo);
         if (stats == null)
             return NotFound();

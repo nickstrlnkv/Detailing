@@ -27,6 +27,11 @@ export default function Inventory() {
     queryFn: () => apiService.getInventoryItems(),
   });
 
+  const { data: balances = [] } = useQuery({
+    queryKey: ['balances'],
+    queryFn: () => apiService.getBalances(),
+  });
+
   const createMutation = useMutation({
     mutationFn: (data: CreateInventoryItemRequest) => apiService.createInventoryItem(data),
     onSuccess: () => {
@@ -66,11 +71,13 @@ export default function Inventory() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    const paymentType = formData.get('paymentType') as string;
     const data: CreateInventoryItemRequest = {
       name: formData.get('name') as string,
       quantity: parseFloat(formData.get('quantity') as string),
       unit: formData.get('unit') as string,
       costPrice: parseFloat(formData.get('costPrice') as string),
+      paymentType: paymentType || undefined,
     };
 
     if (editingItem) {
@@ -371,6 +378,28 @@ export default function Inventory() {
                     placeholder="0.00"
                   />
                 </div>
+
+                {!editingItem && (
+                  <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                    <label htmlFor="paymentType" className="block text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                      Тип оплаты (опционально)
+                    </label>
+                    <select
+                      id="paymentType"
+                      name="paymentType"
+                      defaultValue={editingItem?.paymentType || ''}
+                      className="input w-full mb-2"
+                    >
+                      <option value="">Не списывать с баланса</option>
+                      <option value="BankTerminal">Банковский терминал</option>
+                      <option value="Cash">Наличные</option>
+                      <option value="Card">Карта</option>
+                    </select>
+                    <p className="text-xs text-gray-600 dark:text-gray-400">
+                      Если выбран тип оплаты, деньги будут автоматически списаны с соответствующего баланса
+                    </p>
+                  </div>
+                )}
 
                 <div className="flex justify-end space-x-3 pt-4">
                   <button

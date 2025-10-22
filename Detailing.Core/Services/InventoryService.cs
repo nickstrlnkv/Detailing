@@ -1,4 +1,4 @@
-﻿using Detailing.Core.Data;
+using Detailing.Core.Data;
 using Detailing.Core.DTOs.Inventory;
 using Detailing.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +24,7 @@ public class InventoryService
                 Quantity = i.Quantity ?? 0,
                 Unit = i.Unit,
                 CostPrice = i.CostPrice,
+                PaymentType = i.PaymentType,
                 CreatedAt = i.CreatedAt ?? DateTime.MinValue,
 
             }).ToList();
@@ -40,6 +41,7 @@ public class InventoryService
                 Quantity = i.Quantity ?? 0,
                 Unit = i.Unit,
                 CostPrice = i.CostPrice,
+                PaymentType = i.PaymentType,
                 CreatedAt = i.CreatedAt ?? DateTime.MinValue,
             })
             .FirstOrDefault();
@@ -53,9 +55,35 @@ public class InventoryService
             Quantity = dto.Quantity,
             Unit = dto.Unit,
             CostPrice = dto.CostPrice,
+            PaymentType = dto.PaymentType,
         };
 
         _context.InventoryItems.Add(item);
+
+        // Если указан тип оплаты, списываем деньги с баланса
+        if (!string.IsNullOrEmpty(dto.PaymentType))
+        {
+            var balance = _context.Balances.FirstOrDefault(b => b.PaymentType == dto.PaymentType);
+            if (balance != null)
+            {
+                decimal totalCost = dto.CostPrice * dto.Quantity;
+                balance.Amount -= totalCost;
+                balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+                // Создаем транзакцию расхода
+                var transaction = new BalanceTransaction
+                {
+                    BalanceId = balance.Id,
+                    PaymentType = dto.PaymentType,
+                    Amount = -totalCost,
+                    TransactionType = "Expense",
+                    Description = $"Покупка расходника: {dto.Name} ({dto.Quantity} {dto.Unit})",
+                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                };
+                _context.BalanceTransactions.Add(transaction);
+            }
+        }
+
         _context.SaveChanges();
 
         return new InventoryItemDto
@@ -65,6 +93,7 @@ public class InventoryService
             Quantity = item.Quantity ?? 0,
             Unit = item.Unit,
             CostPrice = item.CostPrice,
+            PaymentType = item.PaymentType,
             CreatedAt = item.CreatedAt ?? DateTime.MinValue,
         };
     }
@@ -74,10 +103,16 @@ public class InventoryService
         var item = _context.InventoryItems.FirstOrDefault(i => i.Id == id);
         if (item == null) return false;
 
+        // Сохраняем старые значения для расчета разницы
+        decimal oldQuantity = item.Quantity ?? 0;
+        decimal oldCostPrice = item.CostPrice;
+        string? oldPaymentType = item.PaymentType;
+
         item.Name = dto.Name;
         item.Quantity = dto.Quantity;
         item.Unit = dto.Unit;
         item.CostPrice = dto.CostPrice;
+        item.PaymentType = dto.PaymentType;
 
         _context.SaveChanges();
         return true;
