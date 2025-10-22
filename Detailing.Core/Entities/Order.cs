@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations.Schema;
 using Detailing.Core.Enums;
 namespace Detailing.Core.Entities;
 
@@ -16,6 +16,12 @@ public partial class Order
 
     public decimal? Profit { get; set; }
 
+    [Column("payment_type")]
+    public string? PaymentType { get; set; }
+
+    [Column("acquiring_fee")]
+    public decimal? AcquiringFee { get; set; }
+
     public virtual Client Client { get; set; } = null!;
 
     [Column("status")]
@@ -26,4 +32,6 @@ public partial class Order
     public virtual ICollection<OrderService> Orderservices { get; set; } = new List<OrderService>();
 
     public virtual ICollection<OrderWorker> Orderworkers { get; set; } = new List<OrderWorker>();
+
+    public virtual ICollection<BalanceTransaction> BalanceTransactions { get; set; } = new List<BalanceTransaction>();
 }

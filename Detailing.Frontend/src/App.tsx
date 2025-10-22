@@ -15,6 +15,7 @@ import Settings from './pages/Settings';
 import About from './pages/About';
 import MyProfile from './pages/MyProfile';
 import UserProfile from './pages/UserProfile';
+import Expenses from './pages/Expenses';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -50,6 +51,7 @@ function App() {
             <Route path="/orders" element={<Orders />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/expenses" element={<Expenses />} />
             <Route path="/my-profile" element={<MyProfile />} />
             <Route path="/user-profile/:id" element={<UserProfile />} />
             <Route path="/about" element={<About />} />

@@ -195,6 +195,9 @@ export default function Settings() {
                     Процент от прибыли
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Баланс
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата создания
                   </th>
                   {canManageUsers && (
@@ -236,6 +239,11 @@ export default function Settings() {
                       {user.commissionPercent !== undefined && user.commissionPercent !== null 
                         ? `${user.commissionPercent}%` 
                         : '-'}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
+                      {user.balance !== undefined && user.balance !== null 
+                        ? `₽${user.balance.toLocaleString()}` 
+                        : '₽0'}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                       {user.createdAt ? format(new Date(user.createdAt), 'dd.MM.yyyy HH:mm', { locale: ru }) : '-'}

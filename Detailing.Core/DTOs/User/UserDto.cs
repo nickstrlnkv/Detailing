@@ -8,5 +8,6 @@ public class UserDto
     public string Username { get; set; } = null!;
     public UserRole Role { get; set; }
     public decimal? CommissionPercent { get; set; }
+    public decimal? Balance { get; set; }
     public DateTime? CreatedAt { get; set; }
 }

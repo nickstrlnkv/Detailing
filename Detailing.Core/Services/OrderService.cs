@@ -38,6 +38,8 @@ public class OrderService : IOrderService
                 TotalAmount = o.TotalAmount ?? 0,
                 TotalCost = o.TotalCost ?? 0,
                 Profit = o.Profit ?? 0,
+                PaymentType = o.PaymentType,
+                AcquiringFee = o.AcquiringFee,
                 OrderDate = o.OrderDate ?? DateTime.MinValue,
                 Workers = o.Orderworkers.Select(ow => new OrderWorkerDto
                 {
@@ -84,6 +86,8 @@ public class OrderService : IOrderService
             TotalAmount = order.TotalAmount ?? 0,
             TotalCost = order.TotalCost ?? 0,
             Profit = order.Profit ?? 0,
+            PaymentType = order.PaymentType,
+            AcquiringFee = order.AcquiringFee,
             OrderDate = order.OrderDate ?? DateTime.MinValue,
             Workers = order.Orderworkers.Select(ow => new OrderWorkerDto
             {
@@ -177,6 +181,8 @@ public class OrderService : IOrderService
             TotalAmount = order.TotalAmount ?? 0,
             TotalCost = order.TotalCost ?? 0,
             Profit = order.Profit ?? 0,
+            PaymentType = order.PaymentType,
+            AcquiringFee = order.AcquiringFee,
             OrderDate = order.OrderDate ?? DateTime.MinValue,
         };
     }
@@ -234,11 +240,19 @@ public class OrderService : IOrderService
         // Обновляем total_cost и статус заказа
         order.TotalCost = totalCost;
         order.Status = OrderStatus.Done;
+        order.PaymentType = dto.PaymentType;
+
+        // Получаем процент эквайринга для выбранного типа оплаты
+        var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == dto.PaymentType);
+        decimal acquiringFeePercent = balance?.AcquiringFeePercent ?? 0;
+        
+        // Рассчитываем комиссию эквайринга от суммы заказа
+        decimal acquiringFee = (order.TotalAmount ?? 0) * (acquiringFeePercent / 100);
+        order.AcquiringFee = acquiringFee;
 
         // Рассчитываем комиссии работников на основе валовой прибыли
-        // Валовая прибыль = total_amount - total_cost
-        // Если расходники не указаны (totalCost = 0), то валовая прибыль = total_amount
-        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost;
+        // Валовая прибыль = total_amount - total_cost - acquiring_fee
+        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee;
         
         // Загружаем работников заказа
         var orderWorkers = await _context.Set<OrderWorker>()
@@ -253,13 +267,41 @@ public class OrderService : IOrderService
                 // Рассчитываем заработок работника как процент от валовой прибыли
                 orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
                 totalCommissions += orderWorker.EarnedAmount.Value;
+
+                // Добавляем заработок к балансу работника
+                var user = await _context.Users.FindAsync(orderWorker.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
+                }
             }
         }
 
         // Чистая прибыль = валовая прибыль - комиссии работников
         order.Profit = grossProfit - totalCommissions;
 
-        // Сохраняем все изменения одной транзакцией (расходники, инвентарь, total_cost, status, profit, earned_amount)
+        // Добавляем деньги на баланс выбранного типа оплаты (за вычетом комиссии эквайринга)
+        if (balance != null)
+        {
+            decimal amountToAdd = (order.TotalAmount ?? 0) - acquiringFee;
+            balance.Amount += amountToAdd;
+            balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+            // Создаем транзакцию дохода
+            var transaction = new BalanceTransaction
+            {
+                BalanceId = balance.Id,
+                PaymentType = dto.PaymentType,
+                Amount = amountToAdd,
+                TransactionType = "Income",
+                Description = $"Оплата заказа #{orderId}. Эквайринг: {acquiringFeePercent}% (₽{acquiringFee:F2})",
+                OrderId = orderId,
+                CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+            };
+            _context.BalanceTransactions.Add(transaction);
+        }
+
+        // Сохраняем все изменения одной транзакцией (расходники, инвентарь, total_cost, status, profit, earned_amount, user balance, balance amount, transaction)
         await _context.SaveChangesAsync();
 
         return true;

@@ -40,6 +40,10 @@ public partial class DetailingDatabaseContext : DbContext
 
     public virtual DbSet<User> Users { get; set; }
 
+    public virtual DbSet<Balance> Balances { get; set; }
+
+    public virtual DbSet<BalanceTransaction> BalanceTransactions { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -337,9 +341,81 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasPrecision(5, 2)
                 .HasDefaultValueSql("0")
                 .HasColumnName("commission_percent");
+            entity.Property(e => e.Balance)
+                .HasPrecision(12, 2)
+                .HasDefaultValueSql("0")
+                .HasColumnName("balance");
             entity.Property(e => e.Username)
                 .HasMaxLength(100)
                 .HasColumnName("username");
+        });
+
+        modelBuilder.Entity<Balance>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("balance_pkey");
+
+            entity.ToTable("balance");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.PaymentType)
+                .HasMaxLength(50)
+                .HasColumnName("payment_type")
+                .HasConversion<string>();
+            entity.Property(e => e.Amount)
+                .HasPrecision(12, 2)
+                .HasDefaultValueSql("0")
+                .HasColumnName("amount");
+            entity.Property(e => e.UpdatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("updated_at");
+        });
+
+        modelBuilder.Entity<BalanceTransaction>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("balance_transaction_pkey");
+
+            entity.ToTable("balance_transaction");
+
+            entity.HasIndex(e => e.BalanceId, "idx_balance_transaction_balance_id");
+            entity.HasIndex(e => e.UserId, "idx_balance_transaction_user_id");
+            entity.HasIndex(e => e.OrderId, "idx_balance_transaction_order_id");
+            entity.HasIndex(e => e.CreatedAt, "idx_balance_transaction_created_at");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.BalanceId).HasColumnName("balance_id");
+            entity.Property(e => e.PaymentType)
+                .HasMaxLength(50)
+                .HasColumnName("payment_type")
+                .HasConversion<string>();
+            entity.Property(e => e.Amount)
+                .HasPrecision(12, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.TransactionType)
+                .HasMaxLength(50)
+                .HasColumnName("transaction_type");
+            entity.Property(e => e.Description)
+                .HasColumnName("description");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.Balance).WithMany(p => p.BalanceTransactions)
+                .HasForeignKey(d => d.BalanceId)
+                .HasConstraintName("balance_transaction_balance_id_fkey");
+
+            entity.HasOne(d => d.User).WithMany(p => p.BalanceTransactions)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("balance_transaction_user_id_fkey");
+
+            entity.HasOne(d => d.Order).WithMany(p => p.BalanceTransactions)
+                .HasForeignKey(d => d.OrderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("balance_transaction_order_id_fkey");
         });
 
         OnModelCreatingPartial(modelBuilder);

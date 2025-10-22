@@ -206,6 +206,7 @@ export interface User {
   username: string;
   role: UserRole;
   commissionPercent?: number;
+  balance?: number;
   createdAt: string;
 }
 
@@ -247,4 +248,39 @@ export interface UpdateUserRequest {
   username?: string;
   password?: string;
   role?: UserRole;
+}
+
+// Balance Types
+export enum PaymentType {
+  BankTerminal = 1,
+  Cash = 2,
+  Card = 3
+}
+
+export interface Balance {
+  id: number;
+  paymentType: string;
+  amount: number;
+  acquiringFeePercent: number;
+  updatedAt: string;
+}
+
+export interface BalanceTransaction {
+  id: number;
+  balanceId: number;
+  paymentType: string;
+  amount: number;
+  transactionType: string;
+  description?: string;
+  userId?: number;
+  username?: string;
+  orderId?: number;
+  createdAt: string;
+}
+
+export interface PaySalaryRequest {
+  userId: number;
+  amount: number;
+  paymentType: PaymentType;
+  description?: string;
 }

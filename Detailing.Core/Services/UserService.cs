@@ -25,6 +25,7 @@ public class UserService : IUserService
                 Username = u.Username,
                 Role = u.Role,
                 CommissionPercent = u.CommissionPercent,
+                Balance = u.Balance,
                 CreatedAt = u.CreatedAt
             })
             .ToListAsync();
@@ -41,6 +42,7 @@ public class UserService : IUserService
             Username = user.Username,
             Role = user.Role,
             CommissionPercent = user.CommissionPercent,
+            Balance = user.Balance,
             CreatedAt = user.CreatedAt
         };
     }
@@ -71,6 +73,7 @@ public class UserService : IUserService
             Username = user.Username,
             Role = user.Role,
             CommissionPercent = user.CommissionPercent,
+            Balance = user.Balance,
             CreatedAt = user.CreatedAt
         };
     }
@@ -113,6 +116,7 @@ public class UserService : IUserService
             Username = user.Username,
             Role = user.Role,
             CommissionPercent = user.CommissionPercent,
+            Balance = user.Balance,
             CreatedAt = user.CreatedAt
         };
     }

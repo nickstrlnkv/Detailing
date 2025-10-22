@@ -205,6 +205,34 @@ class ApiService {
     });
     return response.data;
   }
+
+  // Balance API
+  async getBalances() {
+    const response = await this.api.get('/balance');
+    return response.data;
+  }
+
+  async getBalanceTransactions(from?: string, to?: string) {
+    const response = await this.api.get('/balance/transactions', {
+      params: { from, to },
+    });
+    return response.data;
+  }
+
+  async paySalary(data: any) {
+    const response = await this.api.post('/balance/pay-salary', data);
+    return response.data;
+  }
+
+  async updateBalance(id: number, amount: number) {
+    const response = await this.api.put(`/balance/${id}`, amount);
+    return response.data;
+  }
+
+  async updateAcquiringFee(id: number, feePercent: number) {
+    const response = await this.api.put(`/balance/${id}/acquiring-fee`, feePercent);
+    return response.data;
+  }
 }
 
 export const apiService = new ApiService();

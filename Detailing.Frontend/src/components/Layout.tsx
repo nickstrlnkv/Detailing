@@ -14,7 +14,8 @@ import {
   X,
   Moon,
   Sun,
-  User as UserIcon
+  User as UserIcon,
+  Wallet
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useThemeStore } from '../store/themeStore';
@@ -31,6 +32,7 @@ const navigation = [
   { name: 'Услуги', href: '/services', icon: Wrench },
   { name: 'Заказы', href: '/orders', icon: ShoppingCart },
   { name: 'Инвентарь', href: '/inventory', icon: Package },
+  { name: 'Расходы', href: '/expenses', icon: Wallet },
   { name: 'Мой профиль', href: '/my-profile', icon: UserIcon },
   { name: 'Настройки', href: '/settings', icon: Settings },
   { name: 'О приложении', href: '/about', icon: Info },

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, DollarSign, Package } from 'lucide-react';
+import { ArrowLeft, DollarSign, Package, Wallet } from 'lucide-react';
 import { apiService } from '../services/api';
-import type { UserProfileStats } from '../types/api';
+import type { UserProfileStats, User } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 
@@ -18,6 +18,15 @@ export default function UserProfile() {
   const { data: stats, isLoading } = useQuery<UserProfileStats>({
     queryKey: ['userProfileStats', id, appliedDateFrom, appliedDateTo],
     queryFn: () => apiService.getUserProfileStats(Number(id), appliedDateFrom || undefined, appliedDateTo || undefined),
+    enabled: !!id,
+  });
+
+  const { data: user } = useQuery<User>({
+    queryKey: ['user', id],
+    queryFn: async () => {
+      const users = await apiService.getUsers();
+      return users.find((u: User) => u.id === Number(id));
+    },
     enabled: !!id,
   });
 
@@ -108,7 +117,7 @@ export default function UserProfile() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="card">
           <div className="flex items-center">
             <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg">
@@ -129,6 +138,18 @@ export default function UserProfile() {
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Всего заработано</p>
               <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">₽{stats.totalEarned.toLocaleString()}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="flex items-center">
+            <div className="p-3 bg-purple-100 dark:bg-purple-900 rounded-lg">
+              <Wallet className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+            </div>
+            <div className="ml-4">
+              <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Текущий баланс</p>
+              <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">₽{(user?.balance || 0).toLocaleString()}</p>
             </div>
           </div>
         </div>

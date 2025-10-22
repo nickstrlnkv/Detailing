@@ -13,7 +13,11 @@ public partial class User
 
     public decimal? CommissionPercent { get; set; }
 
+    public decimal? Balance { get; set; }
+
     public DateTime? CreatedAt { get; set; }
 
     public virtual ICollection<OrderWorker> Orderworkers { get; set; } = new List<OrderWorker>();
+
+    public virtual ICollection<BalanceTransaction> BalanceTransactions { get; set; } = new List<BalanceTransaction>();
 }

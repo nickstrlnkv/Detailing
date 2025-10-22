@@ -44,6 +44,7 @@ export default function Orders() {
   const [isInventoryModalOpen, setIsInventoryModalOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
   const [inventoryUsages, setInventoryUsages] = useState<{inventoryItemId: number; quantity: string}[]>([]);
+  const [selectedPaymentType, setSelectedPaymentType] = useState<string>('Cash');
   const [currentPage, setCurrentPage] = useState(1);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
@@ -72,6 +73,11 @@ export default function Orders() {
   const { data: inventory = [] } = useQuery({
     queryKey: ['inventory'],
     queryFn: () => apiService.getInventoryItems(),
+  });
+
+  const { data: balances = [] } = useQuery({
+    queryKey: ['balances'],
+    queryFn: () => apiService.getBalances(),
   });
 
   const updateStatusMutation = useMutation({
@@ -203,7 +209,8 @@ export default function Orders() {
         inventoryUsages: inventoryUsages.map(item => ({
           inventoryItemId: item.inventoryItemId,
           quantity: parseFloat(item.quantity)
-        }))
+        })),
+        paymentType: selectedPaymentType
       });
 
       // Обновляем список заказов
@@ -214,6 +221,7 @@ export default function Orders() {
       setIsInventoryModalOpen(false);
       setSelectedOrderId(null);
       setInventoryUsages([]);
+      setSelectedPaymentType('Cash');
     } catch (error) {
       console.error('Ошибка при добавлении расходников:', error);
       alert('Ошибка при добавлении расходников. Проверьте консоль для деталей.');
@@ -1035,6 +1043,7 @@ export default function Orders() {
                     setIsInventoryModalOpen(false);
                     setSelectedOrderId(null);
                     setInventoryUsages([]);
+                    setSelectedPaymentType('Cash');
                   }}
                   className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
@@ -1047,6 +1056,37 @@ export default function Orders() {
                   Укажите какие расходники были использованы для выполнения заказа #{selectedOrderId}.
                   Если расходники не использовались, просто нажмите "Завершить заказ".
                 </p>
+              </div>
+
+              {/* Payment Type Selection */}
+              <div className="mb-6 p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                <label className="block text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                  Тип оплаты *
+                </label>
+                <select
+                  value={selectedPaymentType}
+                  onChange={(e) => setSelectedPaymentType(e.target.value)}
+                  className="input w-full mb-2"
+                  required
+                >
+                  <option value="BankTerminal">Банковский терминал</option>
+                  <option value="Cash">Наличные</option>
+                  <option value="Card">Карта</option>
+                </select>
+                {balances.length > 0 && (() => {
+                  const selectedBalance = balances.find((b: any) => b.paymentType === selectedPaymentType);
+                  return selectedBalance ? (
+                    <div className="text-sm text-gray-600 dark:text-gray-400">
+                      <span className="font-medium">Комиссия эквайринга:</span>{' '}
+                      <span className="font-bold text-orange-600 dark:text-orange-400">
+                        {selectedBalance.acquiringFeePercent}%
+                      </span>
+                      <p className="text-xs mt-1">
+                        Будет учтена при расчете прибыли
+                      </p>
+                    </div>
+                  ) : null;
+                })()}
               </div>
 
               <div className="space-y-4">
