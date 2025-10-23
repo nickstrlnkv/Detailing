@@ -35,22 +35,40 @@ public class DatabaseInitializationService
                 return;
             }
 
+            _logger.LogInformation("Подключение к базе данных установлено");
+
             // Проверяем, существуют ли таблицы
             var tablesExist = await CheckIfTablesExistAsync();
 
             if (!tablesExist)
             {
-                _logger.LogInformation("Таблицы не найдены. Создание базы данных...");
+                _logger.LogInformation("Таблицы не найдены. Создание базы данных на основе Entity Framework моделей...");
                 
                 // Проверяем активацию перед созданием таблиц
                 _activationService.EnsureActivated();
                 
                 // Создаем таблицы на основе моделей Entity Framework
+                // EnsureCreatedAsync создает все таблицы, определенные в DbContext
                 var created = await _context.Database.EnsureCreatedAsync();
                 
                 if (created)
                 {
-                    _logger.LogInformation("Таблицы успешно созданы");
+                    _logger.LogInformation("✓ Все таблицы успешно созданы на основе Entity Framework моделей:");
+                    _logger.LogInformation("  - users (пользователи)");
+                    _logger.LogInformation("  - clients (клиенты)");
+                    _logger.LogInformation("  - client_vehicles (автомобили клиентов)");
+                    _logger.LogInformation("  - services (услуги)");
+                    _logger.LogInformation("  - inventory_items (расходные материалы)");
+                    _logger.LogInformation("  - orders (заказы)");
+                    _logger.LogInformation("  - orderservices (услуги в заказе)");
+                    _logger.LogInformation("  - orderworkers (работники в заказе)");
+                    _logger.LogInformation("  - orderinventoryusage (использование материалов)");
+                    _logger.LogInformation("  - balance (баланс)");
+                    _logger.LogInformation("  - balance_transaction (транзакции)");
+                    _logger.LogInformation("  - worker_ratings (оценки работников)");
+                    
+                    // Инициализируем начальные данные
+                    await InitializeDefaultDataAsync();
                     
                     // Создаем пользователя owner
                     await CreateOwnerUserAsync();
@@ -63,6 +81,9 @@ public class DatabaseInitializationService
             else
             {
                 _logger.LogInformation("База данных уже инициализирована");
+                
+                // Проверяем и создаем начальные данные если их нет
+                await InitializeDefaultDataAsync();
                 
                 // Проверяем, есть ли пользователь owner
                 await CreateOwnerUserAsync();
@@ -86,6 +107,54 @@ public class DatabaseInitializationService
         catch
         {
             return false;
+        }
+    }
+
+    private async Task InitializeDefaultDataAsync()
+    {
+        try
+        {
+            // Инициализируем записи баланса для разных типов оплаты
+            var balanceRecords = await _context.Balances.CountAsync();
+            
+            if (balanceRecords == 0)
+            {
+                _logger.LogInformation("Создание начальных записей баланса...");
+                
+                var balances = new[]
+                {
+                    new Balance
+                    {
+                        PaymentType = PaymentType.Cash,
+                        Amount = 0,
+                        AcquiringFeePercent = 0,
+                        UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                    },
+                    new Balance
+                    {
+                        PaymentType = PaymentType.Card,
+                        Amount = 0,
+                        AcquiringFeePercent = 2.5m,
+                        UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                    },
+                    new Balance
+                    {
+                        PaymentType = PaymentType.Transfer,
+                        Amount = 0,
+                        AcquiringFeePercent = 0,
+                        UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                    }
+                };
+
+                _context.Balances.AddRange(balances);
+                await _context.SaveChangesAsync();
+                
+                _logger.LogInformation("✓ Начальные записи баланса созданы (Cash, Card, Transfer)");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Ошибка при создании начальных данных (не критично)");
         }
     }
 
