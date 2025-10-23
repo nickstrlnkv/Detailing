@@ -125,21 +125,21 @@ public class DatabaseInitializationService
                 {
                     new Balance
                     {
-                        PaymentType = PaymentType.Cash,
+                        PaymentType = PaymentType.Cash.ToString(),
                         Amount = 0,
                         AcquiringFeePercent = 0,
                         UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
                     },
                     new Balance
                     {
-                        PaymentType = PaymentType.Card,
+                        PaymentType = PaymentType.Card.ToString(),
                         Amount = 0,
                         AcquiringFeePercent = 2.5m,
                         UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
                     },
                     new Balance
                     {
-                        PaymentType = PaymentType.Transfer,
+                        PaymentType = PaymentType.BankTerminal.ToString(),
                         Amount = 0,
                         AcquiringFeePercent = 0,
                         UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
@@ -149,7 +149,7 @@ public class DatabaseInitializationService
                 _context.Balances.AddRange(balances);
                 await _context.SaveChangesAsync();
                 
-                _logger.LogInformation("✓ Начальные записи баланса созданы (Cash, Card, Transfer)");
+                _logger.LogInformation("✓ Начальные записи баланса созданы (Cash, Card, BankTerminal)");
             }
         }
         catch (Exception ex)
