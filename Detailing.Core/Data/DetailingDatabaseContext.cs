@@ -18,6 +18,8 @@ public partial class DetailingDatabaseContext : DbContext
 
     public virtual DbSet<Client> Clients { get; set; }
 
+    public virtual DbSet<ClientVehicle> ClientVehicles { get; set; }
+
     public virtual DbSet<InventoryItem> InventoryItems { get; set; }
 
     public virtual DbSet<MonthlyInventoryUsage> MonthlyInventoryUsages { get; set; }
@@ -95,6 +97,41 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasConversion<string>();
         });
 
+        modelBuilder.Entity<ClientVehicle>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("client_vehicles_pkey");
+
+            entity.ToTable("client_vehicles");
+
+            entity.HasIndex(e => e.ClientId, "idx_client_vehicles_client_id");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.ClientId).HasColumnName("client_id");
+            entity.Property(e => e.CarManufacturer)
+                .HasMaxLength(100)
+                .HasColumnName("car_manufacturer");
+            entity.Property(e => e.CarModel)
+                .HasMaxLength(100)
+                .HasColumnName("car_model");
+            entity.Property(e => e.CarColor)
+                .HasMaxLength(50)
+                .HasColumnName("car_color");
+            entity.Property(e => e.VehicleRegistrationPlate)
+                .HasMaxLength(20)
+                .HasColumnName("vehicle_registration_plate");
+            entity.Property(e => e.IsPrimary)
+                .HasDefaultValue(false)
+                .HasColumnName("is_primary");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.Client).WithMany(p => p.Vehicles)
+                .HasForeignKey(d => d.ClientId)
+                .HasConstraintName("client_vehicles_client_id_fkey");
+        });
+
         modelBuilder.Entity<InventoryItem>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("inventory_items_pkey");
@@ -164,6 +201,7 @@ public partial class DetailingDatabaseContext : DbContext
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.ClientId).HasColumnName("client_id");
+            entity.Property(e => e.VehicleId).HasColumnName("vehicle_id");
             entity.Property(e => e.OrderDate)
                 .HasDefaultValueSql("now()")
                 .HasColumnType("timestamp without time zone")
@@ -188,6 +226,11 @@ public partial class DetailingDatabaseContext : DbContext
             entity.HasOne(d => d.Client).WithMany(p => p.Orders)
                 .HasForeignKey(d => d.ClientId)
                 .HasConstraintName("orders_client_id_fkey");
+
+            entity.HasOne(d => d.Vehicle).WithMany(p => p.Orders)
+                .HasForeignKey(d => d.VehicleId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("orders_vehicle_id_fkey");
         });
 
         modelBuilder.Entity<OrderInventoryUsage>(entity =>

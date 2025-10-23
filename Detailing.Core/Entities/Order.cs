@@ -8,6 +8,8 @@ public partial class Order
 
     public int ClientId { get; set; }
 
+    public int? VehicleId { get; set; }
+
     public DateTime? OrderDate { get; set; }
 
     public decimal? TotalAmount { get; set; }
@@ -26,6 +28,8 @@ public partial class Order
     public decimal? OverheadAmount { get; set; }
 
     public virtual Client Client { get; set; } = null!;
+
+    public virtual ClientVehicle? Vehicle { get; set; }
 
     [Column("status")]
     public OrderStatus Status { get; set; } = OrderStatus.Created;

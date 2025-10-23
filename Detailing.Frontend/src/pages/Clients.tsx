@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Edit2, Trash2, Phone, Car, X } from 'lucide-react';
 import { apiService } from '../services/api';
-import type { Client, CreateClientRequest } from '../types/api';
+import type { Client, CreateClientRequest, CreateClientVehicleRequest } from '../types/api';
 import { ClientSource } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
@@ -29,6 +29,7 @@ export default function Clients() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
+  const [additionalVehicles, setAdditionalVehicles] = useState<CreateClientVehicleRequest[]>([]);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
   const queryClient = useQueryClient();
@@ -42,8 +43,7 @@ export default function Clients() {
     mutationFn: (data: CreateClientRequest) => apiService.createClient(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      setIsModalOpen(false);
-      setEditingClient(null);
+      handleCloseModal();
     },
     onError: (error) => {
       console.error('Ошибка при создании клиента:', error);
@@ -56,8 +56,7 @@ export default function Clients() {
       apiService.updateClient(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
-      setIsModalOpen(false);
-      setEditingClient(null);
+      handleCloseModal();
     },
   });
 
@@ -93,6 +92,7 @@ export default function Clients() {
       carColor: formData.get('carColor') as string || undefined,
       vehicleRegistrationPlate: formData.get('vehicleRegistrationPlate') as string || undefined,
       source: sourceValue ? parseInt(sourceValue) as ClientSource : undefined,
+      additionalVehicles: additionalVehicles.length > 0 ? additionalVehicles : undefined,
     };
 
     if (editingClient) {
@@ -105,6 +105,32 @@ export default function Clients() {
   const handleEdit = (client: Client) => {
     setEditingClient(client);
     setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingClient(null);
+    setAdditionalVehicles([]);
+  };
+
+  const addAdditionalVehicle = () => {
+    setAdditionalVehicles([...additionalVehicles, {
+      carManufacturer: '',
+      carModel: '',
+      carColor: '',
+      vehicleRegistrationPlate: '',
+      isPrimary: false,
+    }]);
+  };
+
+  const removeAdditionalVehicle = (index: number) => {
+    setAdditionalVehicles(additionalVehicles.filter((_, i) => i !== index));
+  };
+
+  const updateAdditionalVehicle = (index: number, field: keyof CreateClientVehicleRequest, value: string | boolean) => {
+    const updated = [...additionalVehicles];
+    updated[index] = { ...updated[index], [field]: value };
+    setAdditionalVehicles(updated);
   };
 
   useEffect(() => {
@@ -308,10 +334,7 @@ export default function Clients() {
                   {editingClient ? 'Редактировать клиента' : 'Добавить клиента'}
                 </h2>
                 <button
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setEditingClient(null);
-                  }}
+                  onClick={handleCloseModal}
                   className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   <X className="h-6 w-6" />
@@ -428,6 +451,91 @@ export default function Clients() {
                   </div>
                 </div>
 
+                {/* Additional Vehicles Section */}
+                {!editingClient && (
+                  <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Дополнительные автомобили
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={addAdditionalVehicle}
+                        className="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 flex items-center"
+                      >
+                        <Plus className="h-4 w-4 mr-1" />
+                        Добавить автомобиль
+                      </button>
+                    </div>
+
+                    {additionalVehicles.map((vehicle, index) => (
+                      <div key={index} className="bg-gray-50 dark:bg-gray-700/50 p-4 rounded-lg mb-3 relative">
+                        <button
+                          type="button"
+                          onClick={() => removeAdditionalVehicle(index)}
+                          className="absolute top-2 right-2 text-gray-400 hover:text-red-600"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+
+                        <div className="grid grid-cols-2 gap-3 mb-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                              Марка
+                            </label>
+                            <input
+                              type="text"
+                              value={vehicle.carManufacturer || ''}
+                              onChange={(e) => updateAdditionalVehicle(index, 'carManufacturer', e.target.value)}
+                              className="input w-full text-sm"
+                              placeholder="Toyota"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                              Модель
+                            </label>
+                            <input
+                              type="text"
+                              value={vehicle.carModel || ''}
+                              onChange={(e) => updateAdditionalVehicle(index, 'carModel', e.target.value)}
+                              className="input w-full text-sm"
+                              placeholder="Camry"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                              Цвет
+                            </label>
+                            <input
+                              type="text"
+                              value={vehicle.carColor || ''}
+                              onChange={(e) => updateAdditionalVehicle(index, 'carColor', e.target.value)}
+                              className="input w-full text-sm"
+                              placeholder="Черный"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
+                              Гос. номер
+                            </label>
+                            <input
+                              type="text"
+                              value={vehicle.vehicleRegistrationPlate || ''}
+                              onChange={(e) => updateAdditionalVehicle(index, 'vehicleRegistrationPlate', e.target.value)}
+                              className="input w-full text-sm"
+                              placeholder="А1В23БВ777"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 <div>
                   <label htmlFor="source" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Откуда пришёл клиент
@@ -453,10 +561,7 @@ export default function Clients() {
                 <div className="flex justify-end space-x-3 pt-4">
                   <button
                     type="button"
-                    onClick={() => {
-                      setIsModalOpen(false);
-                      setEditingClient(null);
-                    }}
+                    onClick={handleCloseModal}
                     className="btn btn-secondary"
                   >
                     Отмена

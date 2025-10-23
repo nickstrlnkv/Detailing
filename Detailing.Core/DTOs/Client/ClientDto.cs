@@ -13,4 +13,5 @@ public class ClientDto
     public string? VehicleRegistrationPlate { get; set; }
     public ClientSource? Source { get; set; }
     public DateTime? CreatedAt { get; set; }
+    public List<ClientVehicleDto>? Vehicles { get; set; }
 }

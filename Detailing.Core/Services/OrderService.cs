@@ -20,6 +20,7 @@ public class OrderService : IOrderService
     {
         return await _context.Orders
             .Include(o => o.Client)
+            .Include(o => o.Vehicle)
             .Include(o => o.Orderworkers)
                 .ThenInclude(ow => ow.User)
             .Include(o => o.Orderservices)
@@ -30,10 +31,11 @@ public class OrderService : IOrderService
                 ClientId = o.ClientId,
                 ClientName = o.Client.Name,
                 ClientPhone = o.Client.PhoneNumber,
-                CarManufacturer = o.Client.CarManufacturer,
-                CarModel = o.Client.CarModel,
-                CarColor = o.Client.CarColor,
-                VehicleRegistrationPlate = o.Client.VehicleRegistrationPlate,
+                // Use vehicle data if vehicleId is set, otherwise fall back to client data
+                CarManufacturer = o.Vehicle != null ? o.Vehicle.CarManufacturer : o.Client.CarManufacturer,
+                CarModel = o.Vehicle != null ? o.Vehicle.CarModel : o.Client.CarModel,
+                CarColor = o.Vehicle != null ? o.Vehicle.CarColor : o.Client.CarColor,
+                VehicleRegistrationPlate = o.Vehicle != null ? o.Vehicle.VehicleRegistrationPlate : o.Client.VehicleRegistrationPlate,
                 Status = o.Status,
                 TotalAmount = o.TotalAmount ?? 0,
                 TotalCost = o.TotalCost ?? 0,
@@ -66,6 +68,7 @@ public class OrderService : IOrderService
     {
         var order = await _context.Orders
             .Include(o => o.Client)
+            .Include(o => o.Vehicle)
             .Include(o => o.Orderworkers)
                 .ThenInclude(ow => ow.User)
             .Include(o => o.Orderservices)
@@ -80,10 +83,11 @@ public class OrderService : IOrderService
             ClientId = order.ClientId,
             ClientName = order.Client.Name,
             ClientPhone = order.Client.PhoneNumber,
-            CarManufacturer = order.Client.CarManufacturer,
-            CarModel = order.Client.CarModel,
-            CarColor = order.Client.CarColor,
-            VehicleRegistrationPlate = order.Client.VehicleRegistrationPlate,
+            // Use vehicle data if vehicleId is set, otherwise fall back to client data
+            CarManufacturer = order.Vehicle?.CarManufacturer ?? order.Client.CarManufacturer,
+            CarModel = order.Vehicle?.CarModel ?? order.Client.CarModel,
+            CarColor = order.Vehicle?.CarColor ?? order.Client.CarColor,
+            VehicleRegistrationPlate = order.Vehicle?.VehicleRegistrationPlate ?? order.Client.VehicleRegistrationPlate,
             Status = order.Status,
             TotalAmount = order.TotalAmount ?? 0,
             TotalCost = order.TotalCost ?? 0,
@@ -116,6 +120,7 @@ public class OrderService : IOrderService
         var order = new Order
         {
             ClientId = dto.ClientId,
+            VehicleId = dto.VehicleId,
             Status = OrderStatus.Created,
             OrderDate = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
         };
@@ -171,6 +176,10 @@ public class OrderService : IOrderService
         // Reload order to get calculated values from database triggers
         await _context.Entry(order).ReloadAsync();
         await _context.Entry(order).Reference(o => o.Client).LoadAsync();
+        if (order.VehicleId.HasValue)
+        {
+            await _context.Entry(order).Reference(o => o.Vehicle).LoadAsync();
+        }
 
         return new OrderDto()
         {
@@ -178,10 +187,11 @@ public class OrderService : IOrderService
             ClientId = order.ClientId,
             ClientName = order.Client.Name,
             ClientPhone = order.Client.PhoneNumber,
-            CarManufacturer = order.Client.CarManufacturer,
-            CarModel = order.Client.CarModel,
-            CarColor = order.Client.CarColor,
-            VehicleRegistrationPlate = order.Client.VehicleRegistrationPlate,
+            // Use vehicle data if vehicleId is set, otherwise fall back to client data
+            CarManufacturer = order.Vehicle?.CarManufacturer ?? order.Client.CarManufacturer,
+            CarModel = order.Vehicle?.CarModel ?? order.Client.CarModel,
+            CarColor = order.Vehicle?.CarColor ?? order.Client.CarColor,
+            VehicleRegistrationPlate = order.Vehicle?.VehicleRegistrationPlate ?? order.Client.VehicleRegistrationPlate,
             Status = order.Status,
             TotalAmount = order.TotalAmount ?? 0,
             TotalCost = order.TotalCost ?? 0,

@@ -63,4 +63,38 @@ public class ClientController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpGet("{clientId}/vehicles")]
+    public async Task<IActionResult> GetClientVehicles(int clientId)
+    {
+        var vehicles = await _clientService.GetClientVehiclesAsync(clientId);
+        return Ok(vehicles);
+    }
+
+    [HttpPost("{clientId}/vehicles")]
+    public async Task<IActionResult> AddVehicle(int clientId, [FromBody] CreateClientVehicleDto dto)
+    {
+        var vehicle = await _clientService.AddVehicleAsync(clientId, dto);
+        return Ok(vehicle);
+    }
+
+    [HttpPut("vehicles/{vehicleId}")]
+    public async Task<IActionResult> UpdateVehicle(int vehicleId, [FromBody] CreateClientVehicleDto dto)
+    {
+        var vehicle = await _clientService.UpdateVehicleAsync(vehicleId, dto);
+        if (vehicle == null)
+            return NotFound();
+
+        return Ok(vehicle);
+    }
+
+    [HttpDelete("vehicles/{vehicleId}")]
+    public async Task<IActionResult> DeleteVehicle(int vehicleId)
+    {
+        var result = await _clientService.DeleteVehicleAsync(vehicleId);
+        if (!result)
+            return NotFound();
+
+        return NoContent();
+    }
 }

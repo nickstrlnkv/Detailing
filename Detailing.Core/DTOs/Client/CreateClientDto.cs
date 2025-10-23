@@ -11,4 +11,5 @@ public class CreateClientDto
     public string? CarColor { get; set; }
     public string? VehicleRegistrationPlate { get; set; }
     public ClientSource? Source { get; set; }
+    public List<CreateClientVehicleDto>? AdditionalVehicles { get; set; }
 }

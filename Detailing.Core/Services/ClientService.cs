@@ -30,6 +30,7 @@ public class ClientService : IClientService
         }
 
         return await query
+            .Include(c => c.Vehicles)
             .OrderByDescending(c => c.CreatedAt)
             .Select(c => new ClientDto
             {
@@ -41,14 +42,27 @@ public class ClientService : IClientService
                 CarColor = c.CarColor,
                 VehicleRegistrationPlate = c.VehicleRegistrationPlate,
                 Source = c.Source,
-                CreatedAt = c.CreatedAt
+                CreatedAt = c.CreatedAt,
+                Vehicles = c.Vehicles.Select(v => new ClientVehicleDto
+                {
+                    Id = v.Id,
+                    ClientId = v.ClientId,
+                    CarManufacturer = v.CarManufacturer,
+                    CarModel = v.CarModel,
+                    CarColor = v.CarColor,
+                    VehicleRegistrationPlate = v.VehicleRegistrationPlate,
+                    IsPrimary = v.IsPrimary,
+                    CreatedAt = v.CreatedAt
+                }).ToList()
             })
             .ToListAsync();
     }
 
     public async Task<ClientDto?> GetByIdAsync(int id)
     {
-        var c = await _context.Clients.FindAsync(id);
+        var c = await _context.Clients
+            .Include(c => c.Vehicles)
+            .FirstOrDefaultAsync(c => c.Id == id);
         if (c == null) return null;
 
         return new ClientDto
@@ -61,7 +75,18 @@ public class ClientService : IClientService
             CarColor = c.CarColor,
             VehicleRegistrationPlate = c.VehicleRegistrationPlate,
             Source = c.Source,
-            CreatedAt = c.CreatedAt
+            CreatedAt = c.CreatedAt,
+            Vehicles = c.Vehicles.Select(v => new ClientVehicleDto
+            {
+                Id = v.Id,
+                ClientId = v.ClientId,
+                CarManufacturer = v.CarManufacturer,
+                CarModel = v.CarModel,
+                CarColor = v.CarColor,
+                VehicleRegistrationPlate = v.VehicleRegistrationPlate,
+                IsPrimary = v.IsPrimary,
+                CreatedAt = v.CreatedAt
+            }).ToList()
         };
     }
 
@@ -83,6 +108,48 @@ public class ClientService : IClientService
         _context.Clients.Add(client);
         await _context.SaveChangesAsync();
 
+        // Create primary vehicle from client data if provided
+        if (!string.IsNullOrEmpty(dto.CarManufacturer) || !string.IsNullOrEmpty(dto.CarModel))
+        {
+            var primaryVehicle = new ClientVehicle
+            {
+                ClientId = client.Id,
+                CarManufacturer = dto.CarManufacturer,
+                CarModel = dto.CarModel,
+                CarColor = dto.CarColor,
+                VehicleRegistrationPlate = dto.VehicleRegistrationPlate,
+                IsPrimary = true,
+                CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+            };
+            _context.ClientVehicles.Add(primaryVehicle);
+        }
+
+        // Add additional vehicles if provided
+        if (dto.AdditionalVehicles != null && dto.AdditionalVehicles.Any())
+        {
+            foreach (var vehicleDto in dto.AdditionalVehicles)
+            {
+                var vehicle = new ClientVehicle
+                {
+                    ClientId = client.Id,
+                    CarManufacturer = vehicleDto.CarManufacturer,
+                    CarModel = vehicleDto.CarModel,
+                    CarColor = vehicleDto.CarColor,
+                    VehicleRegistrationPlate = vehicleDto.VehicleRegistrationPlate,
+                    IsPrimary = vehicleDto.IsPrimary,
+                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                };
+                _context.ClientVehicles.Add(vehicle);
+            }
+        }
+
+        await _context.SaveChangesAsync();
+
+        // Reload with vehicles
+        var createdClient = await _context.Clients
+            .Include(c => c.Vehicles)
+            .FirstOrDefaultAsync(c => c.Id == client.Id);
+
         return new ClientDto
         {
             Id = client.Id,
@@ -93,7 +160,18 @@ public class ClientService : IClientService
             CarColor = client.CarColor,
             VehicleRegistrationPlate = client.VehicleRegistrationPlate,
             Source = client.Source,
-            CreatedAt = client.CreatedAt
+            CreatedAt = client.CreatedAt,
+            Vehicles = createdClient?.Vehicles.Select(v => new ClientVehicleDto
+            {
+                Id = v.Id,
+                ClientId = v.ClientId,
+                CarManufacturer = v.CarManufacturer,
+                CarModel = v.CarModel,
+                CarColor = v.CarColor,
+                VehicleRegistrationPlate = v.VehicleRegistrationPlate,
+                IsPrimary = v.IsPrimary,
+                CreatedAt = v.CreatedAt
+            }).ToList()
         };
     }
 
@@ -112,6 +190,11 @@ public class ClientService : IClientService
 
         await _context.SaveChangesAsync();
 
+        // Reload with vehicles
+        var updatedClient = await _context.Clients
+            .Include(c => c.Vehicles)
+            .FirstOrDefaultAsync(c => c.Id == id);
+
         return new ClientDto
         {
             Id = client.Id,
@@ -122,7 +205,18 @@ public class ClientService : IClientService
             CarColor = client.CarColor,
             VehicleRegistrationPlate = client.VehicleRegistrationPlate,
             Source = client.Source,
-            CreatedAt = client.CreatedAt
+            CreatedAt = client.CreatedAt,
+            Vehicles = updatedClient?.Vehicles.Select(v => new ClientVehicleDto
+            {
+                Id = v.Id,
+                ClientId = v.ClientId,
+                CarManufacturer = v.CarManufacturer,
+                CarModel = v.CarModel,
+                CarColor = v.CarColor,
+                VehicleRegistrationPlate = v.VehicleRegistrationPlate,
+                IsPrimary = v.IsPrimary,
+                CreatedAt = v.CreatedAt
+            }).ToList()
         };
     }
 
@@ -134,5 +228,90 @@ public class ClientService : IClientService
         _context.Clients.Remove(client);
         await _context.SaveChangesAsync();
         return true;
+    }
+
+    public async Task<ClientVehicleDto> AddVehicleAsync(int clientId, CreateClientVehicleDto dto)
+    {
+        var vehicle = new ClientVehicle
+        {
+            ClientId = clientId,
+            CarManufacturer = dto.CarManufacturer,
+            CarModel = dto.CarModel,
+            CarColor = dto.CarColor,
+            VehicleRegistrationPlate = dto.VehicleRegistrationPlate,
+            IsPrimary = dto.IsPrimary,
+            CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+        };
+
+        _context.ClientVehicles.Add(vehicle);
+        await _context.SaveChangesAsync();
+
+        return new ClientVehicleDto
+        {
+            Id = vehicle.Id,
+            ClientId = vehicle.ClientId,
+            CarManufacturer = vehicle.CarManufacturer,
+            CarModel = vehicle.CarModel,
+            CarColor = vehicle.CarColor,
+            VehicleRegistrationPlate = vehicle.VehicleRegistrationPlate,
+            IsPrimary = vehicle.IsPrimary,
+            CreatedAt = vehicle.CreatedAt
+        };
+    }
+
+    public async Task<ClientVehicleDto?> UpdateVehicleAsync(int vehicleId, CreateClientVehicleDto dto)
+    {
+        var vehicle = await _context.ClientVehicles.FindAsync(vehicleId);
+        if (vehicle == null) return null;
+
+        vehicle.CarManufacturer = dto.CarManufacturer;
+        vehicle.CarModel = dto.CarModel;
+        vehicle.CarColor = dto.CarColor;
+        vehicle.VehicleRegistrationPlate = dto.VehicleRegistrationPlate;
+        vehicle.IsPrimary = dto.IsPrimary;
+
+        await _context.SaveChangesAsync();
+
+        return new ClientVehicleDto
+        {
+            Id = vehicle.Id,
+            ClientId = vehicle.ClientId,
+            CarManufacturer = vehicle.CarManufacturer,
+            CarModel = vehicle.CarModel,
+            CarColor = vehicle.CarColor,
+            VehicleRegistrationPlate = vehicle.VehicleRegistrationPlate,
+            IsPrimary = vehicle.IsPrimary,
+            CreatedAt = vehicle.CreatedAt
+        };
+    }
+
+    public async Task<bool> DeleteVehicleAsync(int vehicleId)
+    {
+        var vehicle = await _context.ClientVehicles.FindAsync(vehicleId);
+        if (vehicle == null) return false;
+
+        _context.ClientVehicles.Remove(vehicle);
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<IEnumerable<ClientVehicleDto>> GetClientVehiclesAsync(int clientId)
+    {
+        return await _context.ClientVehicles
+            .Where(v => v.ClientId == clientId)
+            .OrderByDescending(v => v.IsPrimary)
+            .ThenByDescending(v => v.CreatedAt)
+            .Select(v => new ClientVehicleDto
+            {
+                Id = v.Id,
+                ClientId = v.ClientId,
+                CarManufacturer = v.CarManufacturer,
+                CarModel = v.CarModel,
+                CarColor = v.CarColor,
+                VehicleRegistrationPlate = v.VehicleRegistrationPlate,
+                IsPrimary = v.IsPrimary,
+                CreatedAt = v.CreatedAt
+            })
+            .ToListAsync();
     }
 }

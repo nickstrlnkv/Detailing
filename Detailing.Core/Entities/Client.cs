@@ -24,4 +24,6 @@ public partial class Client
     public DateTime? CreatedAt { get; set; }
 
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
+
+    public virtual ICollection<ClientVehicle> Vehicles { get; set; } = new List<ClientVehicle>();
 }

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check } from 'lucide-react';
 import { apiService } from '../services/api';
-import type { Order, Service, User as UserType, Client, CreateClientRequest } from '../types/api';
+import type { Order, Service, User as UserType, Client, CreateClientRequest, ClientVehicle } from '../types/api';
 import { OrderStatus, ClientSource } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
@@ -38,6 +38,8 @@ export default function Orders() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isNewClient, setIsNewClient] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState<number | null>(null);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
+  const [clientVehicles, setClientVehicles] = useState<ClientVehicle[]>([]);
   const [clientSearchQuery, setClientSearchQuery] = useState('');
   const [selectedWorkers, setSelectedWorkers] = useState<number[]>([]);
   const [orderServices, setOrderServices] = useState<OrderServiceItem[]>([]);
@@ -127,6 +129,8 @@ export default function Orders() {
     setIsModalOpen(false);
     setIsNewClient(false);
     setSelectedClientId(null);
+    setSelectedVehicleId(null);
+    setClientVehicles([]);
     setClientSearchQuery('');
     setSelectedWorkers([]);
     setOrderServices([]);
@@ -691,6 +695,7 @@ export default function Orders() {
                   
                   const orderData = {
                     clientId: selectedClientId,
+                    vehicleId: selectedVehicleId ?? null,
                     services: orderServices.map(s => ({
                       serviceId: s.serviceId,
                       customPrice: s.useBasePrice ? null : parseFloat(s.customPrice) || null
@@ -699,6 +704,7 @@ export default function Orders() {
                     overheadAmount: overheadAmount ? parseFloat(overheadAmount) : undefined
                   };
 
+                  console.log('Creating order with data:', orderData);
                   createMutation.mutate(orderData);
                 }}
                 className="space-y-6"
@@ -728,11 +734,28 @@ export default function Orders() {
                                 <button
                                   key={client.id}
                                   type="button"
-                                  onClick={() => {
+                                  onClick={async () => {
                                     setSelectedClientId(client.id);
-                                    setClientSearchQuery(
-                                      `${client.name}${client.phoneNumber ? ` (${formatPhoneDisplay(client.phoneNumber)})` : ''}${client.vehicleRegistrationPlate ? ` - ${client.vehicleRegistrationPlate}` : ''}`
-                                    );
+                                    setClientSearchQuery(''); // Clear search to show selected client
+                                    // Load client vehicles
+                                    try {
+                                      const vehicles = await apiService.getClientVehicles(client.id);
+                                      console.log('Loaded vehicles for client:', client.id, vehicles);
+                                      setClientVehicles(vehicles);
+                                      // Auto-select primary vehicle if exists
+                                      const primaryVehicle = vehicles.find((v: ClientVehicle) => v.isPrimary);
+                                      if (primaryVehicle) {
+                                        setSelectedVehicleId(primaryVehicle.id);
+                                      } else if (vehicles.length > 0) {
+                                        setSelectedVehicleId(vehicles[0].id);
+                                      } else {
+                                        setSelectedVehicleId(null);
+                                      }
+                                    } catch (error) {
+                                      console.error('Error loading vehicles:', error);
+                                      setClientVehicles([]);
+                                      setSelectedVehicleId(null);
+                                    }
                                   }}
                                   className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-600 border-b border-gray-100 dark:border-gray-600 last:border-b-0 transition-colors"
                                 >
@@ -763,28 +786,56 @@ export default function Orders() {
                       
                       {/* Показываем выбранного клиента */}
                       {selectedClientId && !clientSearchQuery && (
-                        <div className="bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800 rounded-lg p-3">
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <p className="text-sm font-medium text-primary-900 dark:text-primary-300">
-                                Выбран клиент: {clients.find(c => c.id === selectedClientId)?.name}
-                              </p>
-                              <p className="text-xs text-primary-700 dark:text-primary-400 mt-1">
-                                {formatPhoneDisplay(clients.find(c => c.id === selectedClientId)?.phoneNumber)}
-                                {` • ${clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate || 'Нет номера'}`}
-                              </p>
+                        <div className="space-y-3">
+                          <div className="bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800 rounded-lg p-3">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <p className="text-sm font-medium text-primary-900 dark:text-primary-300">
+                                  Выбран клиент: {clients.find(c => c.id === selectedClientId)?.name}
+                                </p>
+                                <p className="text-xs text-primary-700 dark:text-primary-400 mt-1">
+                                  {formatPhoneDisplay(clients.find(c => c.id === selectedClientId)?.phoneNumber)}
+                                  {` • ${clients.find(c => c.id === selectedClientId)?.vehicleRegistrationPlate || 'Нет номера'}`}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedClientId(null);
+                                  setSelectedVehicleId(null);
+                                  setClientVehicles([]);
+                                  setClientSearchQuery('');
+                                }}
+                                className="text-primary-600 hover:text-primary-800"
+                              >
+                                <X className="h-5 w-5" />
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedClientId(null);
-                                setClientSearchQuery('');
-                              }}
-                              className="text-primary-600 hover:text-primary-800"
-                            >
-                              <X className="h-5 w-5" />
-                            </button>
                           </div>
+
+                          {/* Vehicle Selection */}
+                          {clientVehicles.length > 0 && (
+                            <div>
+                              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Выберите автомобиль
+                              </label>
+                              <select
+                                value={selectedVehicleId || ''}
+                                onChange={(e) => setSelectedVehicleId(e.target.value ? parseInt(e.target.value) : null)}
+                                className="input w-full"
+                              >
+                                <option value="">Не указан</option>
+                                {clientVehicles.map((vehicle) => (
+                                  <option key={vehicle.id} value={vehicle.id}>
+                                    {vehicle.isPrimary && '⭐ '}
+                                    {vehicle.carManufacturer} {vehicle.carModel}
+                                    {vehicle.carColor && ` (${vehicle.carColor})`}
+                                    {vehicle.vehicleRegistrationPlate && ` - ${vehicle.vehicleRegistrationPlate}`}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
                         </div>
                       )}
                       

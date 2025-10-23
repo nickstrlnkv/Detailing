@@ -96,6 +96,26 @@ class ApiService {
     return response.data;
   }
 
+  async getClientVehicles(clientId: number) {
+    const response = await this.api.get(`/client/${clientId}/vehicles`);
+    return response.data;
+  }
+
+  async addClientVehicle(clientId: number, data: any) {
+    const response = await this.api.post(`/client/${clientId}/vehicles`, data);
+    return response.data;
+  }
+
+  async updateClientVehicle(vehicleId: number, data: any) {
+    const response = await this.api.put(`/client/vehicles/${vehicleId}`, data);
+    return response.data;
+  }
+
+  async deleteClientVehicle(vehicleId: number) {
+    const response = await this.api.delete(`/client/vehicles/${vehicleId}`);
+    return response.data;
+  }
+
   // Service API
   async getServices() {
     const response = await this.api.get('/services');

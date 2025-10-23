@@ -60,6 +60,26 @@ export enum ClientSource {
   Other = 8,
 }
 
+// Client Vehicle Types
+export interface ClientVehicle {
+  id: number;
+  clientId: number;
+  carManufacturer?: string;
+  carModel?: string;
+  carColor?: string;
+  vehicleRegistrationPlate?: string;
+  isPrimary: boolean;
+  createdAt: string;
+}
+
+export interface CreateClientVehicleRequest {
+  carManufacturer?: string;
+  carModel?: string;
+  carColor?: string;
+  vehicleRegistrationPlate?: string;
+  isPrimary?: boolean;
+}
+
 // Client Types
 export interface Client {
   id: number;
@@ -71,6 +91,7 @@ export interface Client {
   vehicleRegistrationPlate?: string;
   source?: ClientSource;
   createdAt: string;
+  vehicles?: ClientVehicle[];
 }
 
 export interface CreateClientRequest {
@@ -81,6 +102,7 @@ export interface CreateClientRequest {
   carColor?: string;
   vehicleRegistrationPlate?: string;
   source?: ClientSource;
+  additionalVehicles?: CreateClientVehicleRequest[];
 }
 
 export interface UpdateClientRequest extends Partial<CreateClientRequest> {
@@ -124,6 +146,7 @@ export interface OrderServiceDetail {
 export interface Order {
   id: number;
   clientId: number;
+  vehicleId?: number;
   clientName: string;
   clientPhone?: string;
   carManufacturer?: string;
@@ -141,6 +164,7 @@ export interface Order {
   workers: OrderWorker[];
   services: OrderServiceDetail[];
   client?: Client;
+  vehicle?: ClientVehicle;
 }
 
 export enum OrderStatus {
@@ -153,6 +177,7 @@ export enum OrderStatus {
 
 export interface CreateOrderRequest {
   clientId: number;
+  vehicleId?: number;
   services: Array<{
     serviceId: number;
     customPrice: number;
