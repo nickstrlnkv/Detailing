@@ -28,6 +28,8 @@ public class OrderService : IOrderService
                 .ThenInclude(ow => ow.User)
             .Include(o => o.Orderservices)
                 .ThenInclude(os => os.Service)
+            .Include(o => o.Orderinventoryusages)
+                .ThenInclude(oiu => oiu.InventoryItem)
             .Select(o => new OrderDto
             {
                 Id = o.Id,
@@ -43,6 +45,7 @@ public class OrderService : IOrderService
                 TotalAmount = o.TotalAmount ?? 0,
                 TotalCost = o.TotalCost ?? 0,
                 Profit = o.Profit ?? 0,
+                WorkerSalary = o.Orderworkers.Sum(ow => ow.EarnedAmount ?? 0),
                 PaymentType = o.PaymentType,
                 AcquiringFee = o.AcquiringFee,
                 OverheadAmount = o.OverheadAmount,
@@ -63,6 +66,15 @@ public class OrderService : IOrderService
                     ServiceId = os.ServiceId,
                     ServiceName = os.Service.Name,
                     CustomPrice = os.CustomPrice
+                }).ToList(),
+                InventoryUsages = o.Orderinventoryusages.Select(oiu => new OrderInventoryUsageDetailDto
+                {
+                    Id = oiu.Id,
+                    InventoryItemId = oiu.InventoryItemId,
+                    InventoryItemName = oiu.InventoryItem.Name,
+                    QuantityUsed = oiu.QuantityUsed,
+                    Unit = oiu.InventoryItem.Unit.ToString(),
+                    CostPrice = oiu.InventoryItem.CostPrice
                 }).ToList()
             })
             .ToListAsync();
@@ -77,6 +89,8 @@ public class OrderService : IOrderService
                 .ThenInclude(ow => ow.User)
             .Include(o => o.Orderservices)
                 .ThenInclude(os => os.Service)
+            .Include(o => o.Orderinventoryusages)
+                .ThenInclude(oiu => oiu.InventoryItem)
             .FirstOrDefaultAsync(o => o.Id == id);
 
         if (order == null) return null;
@@ -96,6 +110,7 @@ public class OrderService : IOrderService
             TotalAmount = order.TotalAmount ?? 0,
             TotalCost = order.TotalCost ?? 0,
             Profit = order.Profit ?? 0,
+            WorkerSalary = order.Orderworkers.Sum(ow => ow.EarnedAmount ?? 0),
             PaymentType = order.PaymentType,
             AcquiringFee = order.AcquiringFee,
             OverheadAmount = order.OverheadAmount,
@@ -115,6 +130,15 @@ public class OrderService : IOrderService
                 ServiceId = os.ServiceId,
                 ServiceName = os.Service.Name,
                 CustomPrice = os.CustomPrice
+            }).ToList(),
+            InventoryUsages = order.Orderinventoryusages.Select(oiu => new OrderInventoryUsageDetailDto
+            {
+                Id = oiu.Id,
+                InventoryItemId = oiu.InventoryItemId,
+                InventoryItemName = oiu.InventoryItem.Name,
+                QuantityUsed = oiu.QuantityUsed,
+                Unit = oiu.InventoryItem.Unit.ToString(),
+                CostPrice = oiu.InventoryItem.CostPrice
             }).ToList()
         };
     }
@@ -250,6 +274,70 @@ public class OrderService : IOrderService
         return true;
     }
 
+    public async Task<bool> UpdateWorkersAsync(int orderId, UpdateOrderWorkersDto dto)
+    {
+        var order = await _context.Orders.FindAsync(orderId);
+        if (order == null) return false;
+
+        // Удаляем существующих работников и возвращаем их заработок
+        var existingWorkers = await _context.Set<OrderWorker>()
+            .Where(ow => ow.OrderId == orderId)
+            .ToListAsync();
+        
+        // Возвращаем заработок работникам обратно
+        foreach (var existingWorker in existingWorkers)
+        {
+            if (existingWorker.EarnedAmount.HasValue && existingWorker.EarnedAmount > 0)
+            {
+                var user = await _context.Users.FindAsync(existingWorker.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0) - existingWorker.EarnedAmount.Value;
+                }
+            }
+        }
+        
+        _context.Set<OrderWorker>().RemoveRange(existingWorkers);
+
+        // Добавляем новых работников с указанными процентами
+        decimal totalCommissions = 0;
+        decimal acquiringFee = order.AcquiringFee ?? 0;
+        decimal totalCost = order.TotalCost ?? 0;
+        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee;
+        
+        foreach (var workerDto in dto.Workers)
+        {
+            var orderWorker = new OrderWorker
+            {
+                OrderId = orderId,
+                UserId = workerDto.UserId,
+                CommissionPercent = workerDto.CommissionPercent
+            };
+            
+            // Рассчитываем заработок работника
+            if (workerDto.CommissionPercent > 0)
+            {
+                orderWorker.EarnedAmount = grossProfit * (workerDto.CommissionPercent / 100);
+                totalCommissions += orderWorker.EarnedAmount.Value;
+                
+                // Добавляем заработок к балансу работника
+                var user = await _context.Users.FindAsync(workerDto.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
+                }
+            }
+            
+            _context.Set<OrderWorker>().Add(orderWorker);
+        }
+
+        // Пересчитываем прибыль
+        order.Profit = grossProfit - totalCommissions;
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<bool> DeleteAsync(int id)
     {
         var order = await _context.Orders.FindAsync(id);
@@ -257,6 +345,7 @@ public class OrderService : IOrderService
 
         _context.Orders.Remove(order);
         await _context.SaveChangesAsync();
+
         return true;
     }
 
@@ -265,7 +354,7 @@ public class OrderService : IOrderService
         var order = await _context.Orders.FindAsync(orderId);
         if (order == null) return false;
 
-        // Добавляем расходники к заказу
+        // Получаем текущую стоимость расходников
         decimal totalCost = order.TotalCost ?? 0;
         
         foreach (var usage in dto.InventoryUsages)
@@ -291,8 +380,14 @@ public class OrderService : IOrderService
 
         // Обновляем total_cost и статус заказа
         order.TotalCost = totalCost;
-        order.Status = OrderStatus.Done;
-        order.CompletedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+        
+        // Изменяем статус только если указано в параметре (по умолчанию true)
+        if (dto.ChangeStatusToDone ?? true)
+        {
+            order.Status = OrderStatus.Done;
+            order.CompletedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+        }
+        
         order.PaymentType = dto.PaymentType;
 
         // Получаем процент эквайринга для выбранного типа оплаты

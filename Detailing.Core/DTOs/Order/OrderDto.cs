@@ -16,6 +16,7 @@ public class OrderDto
     public decimal TotalAmount { get; set; }
     public decimal TotalCost { get; set; }
     public decimal Profit { get; set; }
+    public decimal WorkerSalary { get; set; }
     public string? PaymentType { get; set; }
     public decimal? AcquiringFee { get; set; }
     public decimal? OverheadAmount { get; set; }
@@ -23,4 +24,5 @@ public class OrderDto
     public DateTime? CompletedAt { get; set; }
     public List<OrderWorkerDto> Workers { get; set; } = new();
     public List<OrderServiceDetailDto> Services { get; set; } = new();
+    public List<OrderInventoryUsageDetailDto> InventoryUsages { get; set; } = new();
 }

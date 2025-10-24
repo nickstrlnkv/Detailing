@@ -143,6 +143,15 @@ export interface OrderServiceDetail {
   customPrice: number;
 }
 
+export interface OrderInventoryUsageDetail {
+  id: number;
+  inventoryItemId: number;
+  inventoryItemName: string;
+  quantityUsed: number;
+  unit: string;
+  costPrice: number;
+}
+
 export interface Order {
   id: number;
   clientId: number;
@@ -158,12 +167,14 @@ export interface Order {
   totalAmount: number;
   totalCost: number;
   profit: number;
+  workerSalary: number;
   paymentType?: string;
   acquiringFee?: number;
   overheadAmount?: number;
   status: OrderStatus;
   workers: OrderWorker[];
   services: OrderServiceDetail[];
+  inventoryUsages: OrderInventoryUsageDetail[];
   client?: Client;
   vehicle?: ClientVehicle;
 }

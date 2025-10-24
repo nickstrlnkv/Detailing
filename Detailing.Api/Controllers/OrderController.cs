@@ -72,4 +72,14 @@ public class OrderController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpPut("{id}/workers")]
+    public async Task<IActionResult> UpdateWorkers(int id, [FromBody] UpdateOrderWorkersDto dto)
+    {
+        var result = await _service.UpdateWorkersAsync(id, dto);
+        if (!result)
+            return NotFound();
+
+        return NoContent();
+    }
 }

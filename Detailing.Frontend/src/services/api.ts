@@ -168,6 +168,11 @@ class ApiService {
     return response.data;
   }
 
+  async updateOrderWorkers(id: number, workers: {userId: number; commissionPercent: number}[]) {
+    const response = await this.api.put(`/order/${id}/workers`, { workers });
+    return response.data;
+  }
+
   async deleteOrder(id: number) {
     const response = await this.api.delete(`/order/${id}`);
     return response.data;

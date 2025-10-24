@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check } from 'lucide-react';
+import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check, Edit } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { Order, Service, User as UserType, Client, CreateClientRequest, ClientVehicle } from '../types/api';
 import { OrderStatus, ClientSource } from '../types/api';
@@ -50,6 +50,12 @@ export default function Orders() {
   const [isRatingModalOpen, setIsRatingModalOpen] = useState(false);
   const [orderToRate, setOrderToRate] = useState<Order | null>(null);
   const [workerRatings, setWorkerRatings] = useState<{workerId: number; rating: number; comment: string}[]>([]);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
+  const [editInventoryUsages, setEditInventoryUsages] = useState<{inventoryItemId: number; quantity: string}[]>([]);
+  const [editPaymentType, setEditPaymentType] = useState<string>('Cash');
+  const [editSelectedWorkers, setEditSelectedWorkers] = useState<number[]>([]);
+  const [editWorkerCommissions, setEditWorkerCommissions] = useState<{[userId: number]: number}>({});
   const [currentPage, setCurrentPage] = useState(1);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
@@ -475,11 +481,11 @@ export default function Orders() {
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    № Заказа
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Действия
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Клиент / Машина
+                    № Заказа
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата создания
@@ -488,49 +494,70 @@ export default function Orders() {
                     Дата выполнения
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Статус
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Услуги
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Сумма
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Амортизация
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Прибыль
+                    Расходники
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Исполнители
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Услуги
+                    Зарплата
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Статус
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Действия
+                    Прибыль
                   </th>
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
                 {paginatedOrders.map((order) => (
                   <tr key={order.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                    {/* Actions */}
+                    <td className="px-6 py-4 whitespace-nowrap text-left text-sm font-medium">
+                      <div className="flex items-center justify-start space-x-2">
+                        <button
+                          onClick={() => {
+                            setOrderToEdit(order);
+                            setEditPaymentType(order.paymentType || 'Cash');
+                            // Don't load existing inventory - keep edit list empty to avoid duplication
+                            setEditInventoryUsages([]);
+                            // Load existing workers
+                            setEditSelectedWorkers(order.workers?.map(w => w.userId) || []);
+                            // Load existing worker commissions
+                            const commissions: {[userId: number]: number} = {};
+                            order.workers?.forEach(w => {
+                              commissions[w.userId] = w.commissionPercent || 0;
+                            });
+                            setEditWorkerCommissions(commissions);
+                            setIsEditModalOpen(true);
+                          }}
+                          className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                          title="Редактировать"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(order.id)}
+                          className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
+                          title="Удалить"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                    {/* Order Number */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900 dark:text-gray-100">#{order.id}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex flex-col">
-                        <div className="flex items-center text-sm font-medium text-gray-900 dark:text-gray-100">
-                          <User className="h-4 w-4 mr-2 text-gray-400" />
-                          {order.clientName || `ID: ${order.clientId}`}
-                        </div>
-                        {(order.carManufacturer || order.carModel || order.vehicleRegistrationPlate) && (
-                          <div className="text-xs text-gray-500 dark:text-gray-400 mt-1 ml-6">
-                            {order.carManufacturer && order.carModel 
-                              ? `${order.carManufacturer} ${order.carModel}` 
-                              : order.carManufacturer || ''}
-                            {` • ${order.vehicleRegistrationPlate || 'Нет номера'}`}
-                          </div>
-                        )}
-                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center text-sm text-gray-500 dark:text-gray-400">
@@ -538,6 +565,7 @@ export default function Orders() {
                         {order.orderDate ? format(new Date(order.orderDate), 'dd.MM.yyyy', { locale: ru }) : '-'}
                       </div>
                     </td>
+                    {/* Completed Date */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       {order.completedAt ? (
                         <div className="flex items-center text-sm text-green-600 dark:text-green-400">
@@ -548,41 +576,7 @@ export default function Orders() {
                         <span className="text-sm text-gray-400">—</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                      ₽{order.totalAmount.toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
-                      ₽{(order.overheadAmount || 0).toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
-                      ₽{order.profit.toLocaleString()}
-                    </td>
-                    <td className="px-6 py-4">
-                      {order.workers && order.workers.length > 0 ? (
-                        <div className="text-sm text-gray-900 dark:text-gray-100">
-                          {order.workers.map((worker, idx) => (
-                            <div key={worker.id} className="text-xs">
-                              {worker.username}{worker.name ? ` (${worker.name})` : ''}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      {order.services && order.services.length > 0 ? (
-                        <div className="text-sm text-gray-900 dark:text-gray-100">
-                          {order.services.map((service, idx) => (
-                            <div key={service.id} className="text-xs">
-                              {service.serviceName}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-xs text-gray-400">—</span>
-                      )}
-                    </td>
+                    {/* Status */}
                     <td className="px-6 py-4 whitespace-nowrap">
                       <select
                         value={order.status}
@@ -598,13 +592,64 @@ export default function Orders() {
                         ))}
                       </select>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        onClick={() => handleDelete(order.id)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                    {/* Services */}
+                    <td className="px-6 py-4">
+                      {order.services && order.services.length > 0 ? (
+                        <div className="text-sm text-gray-900 dark:text-gray-100">
+                          {order.services.map((service) => (
+                            <div key={service.id} className="text-xs">
+                              {service.serviceName}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
+                    </td>
+                    {/* Total Amount */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                      ₽{order.totalAmount.toLocaleString()}
+                    </td>
+                    {/* Overhead */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                      ₽{(order.overheadAmount || 0).toLocaleString()}
+                    </td>
+                    {/* Inventory Cost */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-red-600 dark:text-red-400">
+                      ₽{order.totalCost.toLocaleString()}
+                    </td>
+                    {/* Workers */}
+                    <td className="px-6 py-4">
+                      {order.workers && order.workers.length > 0 ? (
+                        <div className="flex flex-wrap gap-2">
+                          {order.workers.map((worker) => (
+                            <div
+                              key={worker.id}
+                              className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300"
+                            >
+                              <span className="font-semibold">
+                                {worker.username}
+                                {worker.name && <span className="font-normal"> ({worker.name})</span>}
+                              </span>
+                              {worker.commissionPercent !== undefined && worker.commissionPercent !== null && (
+                                <span className="ml-1.5 text-blue-600 dark:text-blue-400 font-bold">
+                                  {worker.commissionPercent}%
+                                </span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
+                    </td>
+                    {/* Worker Salary */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-orange-600 dark:text-orange-400">
+                      ₽{order.workerSalary.toLocaleString()}
+                    </td>
+                    {/* Profit */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
+                      ₽{order.profit.toLocaleString()}
                     </td>
                   </tr>
                 ))}
@@ -1429,6 +1474,372 @@ export default function Orders() {
                 >
                   Сохранить оценки
                 </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Order Modal */}
+      {isEditModalOpen && orderToEdit && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+                  Редактировать заказ #{orderToEdit.id}
+                </h2>
+                <button
+                  onClick={() => {
+                    setIsEditModalOpen(false);
+                    setOrderToEdit(null);
+                    setEditInventoryUsages([]);
+                    setEditPaymentType('Cash');
+                  }}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              <div className="space-y-6">
+                {/* Order Info */}
+                <div className="bg-gray-50 dark:bg-gray-700 p-4 rounded-lg">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Информация о заказе</h3>
+                  <div className="grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Клиент:</span>
+                      <span className="ml-2 font-medium text-gray-900 dark:text-gray-100">{orderToEdit.clientName}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Телефон:</span>
+                      <span className="ml-2 font-medium text-gray-900 dark:text-gray-100">{orderToEdit.clientPhone || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Автомобиль:</span>
+                      <span className="ml-2 font-medium text-gray-900 dark:text-gray-100">
+                        {orderToEdit.carManufacturer && orderToEdit.carModel 
+                          ? `${orderToEdit.carManufacturer} ${orderToEdit.carModel}` 
+                          : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Гос. номер:</span>
+                      <span className="ml-2 font-medium text-gray-900 dark:text-gray-100">{orderToEdit.vehicleRegistrationPlate || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Дата создания:</span>
+                      <span className="ml-2 font-medium text-gray-900 dark:text-gray-100">
+                        {format(new Date(orderToEdit.orderDate), 'dd.MM.yyyy', { locale: ru })}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Дата выполнения:</span>
+                      <span className="ml-2 font-medium text-gray-900 dark:text-gray-100">
+                        {orderToEdit.completedAt ? format(new Date(orderToEdit.completedAt), 'dd.MM.yyyy HH:mm', { locale: ru }) : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Сумма заказа:</span>
+                      <span className="ml-2 font-bold text-gray-900 dark:text-gray-100">₽{orderToEdit.totalAmount.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Статус:</span>
+                      <span className="ml-2">
+                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[orderToEdit.status]}`}>
+                          {statusLabels[orderToEdit.status]}
+                        </span>
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Амортизация:</span>
+                      <span className="ml-2 font-medium text-gray-900 dark:text-gray-100">₽{(orderToEdit.overheadAmount || 0).toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Расходники:</span>
+                      <span className="ml-2 font-medium text-red-600 dark:text-red-400">₽{orderToEdit.totalCost.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Зарплата:</span>
+                      <span className="ml-2 font-medium text-orange-600 dark:text-orange-400">₽{orderToEdit.workerSalary.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-gray-600 dark:text-gray-400">Прибыль:</span>
+                      <span className="ml-2 font-bold text-green-600 dark:text-green-400">₽{orderToEdit.profit.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Services */}
+                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">Услуги</h3>
+                  {orderToEdit.services && orderToEdit.services.length > 0 ? (
+                    <div className="space-y-1">
+                      {orderToEdit.services.map((service) => (
+                        <div key={service.id} className="text-sm text-gray-900 dark:text-gray-100">
+                          • {service.serviceName} - ₽{service.customPrice.toLocaleString()}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-sm text-gray-500 dark:text-gray-400">Нет услуг</p>
+                  )}
+                </div>
+
+                {/* Payment Type */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                    Тип оплаты
+                  </label>
+                  <select
+                    value={editPaymentType}
+                    onChange={(e) => setEditPaymentType(e.target.value)}
+                    className="input w-full"
+                  >
+                    <option value="BankTerminal">Банковский терминал</option>
+                    <option value="Cash">Наличные</option>
+                    <option value="Card">Карта</option>
+                  </select>
+                  {balances.length > 0 && (() => {
+                    const selectedBalance = balances.find((b: any) => b.paymentType === editPaymentType);
+                    return selectedBalance ? (
+                      <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                        <span className="font-medium">Комиссия эквайринга:</span>{' '}
+                        <span className="font-bold text-orange-600 dark:text-orange-400">
+                          {selectedBalance.acquiringFeePercent}%
+                        </span>
+                      </div>
+                    ) : null;
+                  })()}
+                </div>
+
+                {/* Workers Selection */}
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Работники</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                    {users.map((user) => (
+                      <label
+                        key={user.id}
+                        className={`flex flex-col p-3 border rounded-lg cursor-pointer transition-colors ${
+                          editSelectedWorkers.includes(user.id)
+                            ? 'bg-primary-50 dark:bg-primary-900/20 border-primary-500 dark:border-primary-600'
+                            : 'bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'
+                        }`}
+                      >
+                        <div className="flex items-center">
+                          <input
+                            type="checkbox"
+                            checked={editSelectedWorkers.includes(user.id)}
+                            onChange={() => {
+                              const isSelected = editSelectedWorkers.includes(user.id);
+                              setEditSelectedWorkers(prev =>
+                                isSelected
+                                  ? prev.filter(id => id !== user.id)
+                                  : [...prev, user.id]
+                              );
+                              // Initialize commission percentage when selecting worker
+                              if (!isSelected && !editWorkerCommissions[user.id]) {
+                                setEditWorkerCommissions(prev => ({
+                                  ...prev,
+                                  [user.id]: user.commissionPercent || 0
+                                }));
+                              }
+                            }}
+                            className="mr-2"
+                          />
+                          <div className="flex items-center flex-1">
+                            <User className="h-4 w-4 mr-2 text-gray-400 dark:text-gray-500" />
+                            <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                              {user.username}{user.name ? ` (${user.name})` : ''}
+                            </span>
+                          </div>
+                          {editSelectedWorkers.includes(user.id) && (
+                            <Check className="h-4 w-4 text-primary-600 dark:text-primary-400" />
+                          )}
+                        </div>
+                        {editSelectedWorkers.includes(user.id) && (
+                          <div className="mt-2 ml-6">
+                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                              Процент комиссии:
+                            </label>
+                            <input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.1"
+                              value={editWorkerCommissions[user.id] || 0}
+                              onChange={(e) => {
+                                setEditWorkerCommissions(prev => ({
+                                  ...prev,
+                                  [user.id]: parseFloat(e.target.value) || 0
+                                }));
+                              }}
+                              className="input w-24 text-sm"
+                              placeholder="0"
+                            />
+                            <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">%</span>
+                          </div>
+                        )}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Current Inventory Usages (Read-only) */}
+                {orderToEdit.inventoryUsages && orderToEdit.inventoryUsages.length > 0 && (
+                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Текущие расходники</h3>
+                    <div className="space-y-2">
+                      {orderToEdit.inventoryUsages.map((usage) => (
+                        <div key={usage.id} className="flex justify-between items-center text-sm">
+                          <span className="text-gray-900 dark:text-gray-100">
+                            {usage.inventoryItemName}
+                          </span>
+                          <span className="text-gray-600 dark:text-gray-400">
+                            {usage.quantityUsed} {usage.unit} × ₽{usage.costPrice.toLocaleString()} = ₽{(usage.quantityUsed * usage.costPrice).toLocaleString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Add More Inventory */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Добавить расходники</h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditInventoryUsages([...editInventoryUsages, { inventoryItemId: 0, quantity: '' }]);
+                      }}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Добавить
+                    </button>
+                  </div>
+
+                  {editInventoryUsages.length === 0 ? (
+                    <div className="text-center py-6 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
+                      Нет дополнительных расходников
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {editInventoryUsages.map((item, index) => (
+                        <div key={index} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                          <div className="flex-1 grid grid-cols-2 gap-3">
+                            <select
+                              value={item.inventoryItemId}
+                              onChange={(e) => {
+                                const updated = [...editInventoryUsages];
+                                updated[index] = { ...updated[index], inventoryItemId: parseInt(e.target.value) };
+                                setEditInventoryUsages(updated);
+                              }}
+                              className="input w-full"
+                            >
+                              <option value={0}>Выберите расходник</option>
+                              {inventory.map((inv: any) => (
+                                <option key={inv.id} value={inv.id}>
+                                  {inv.name} ({inv.quantity} {inv.unit})
+                                </option>
+                              ))}
+                            </select>
+                            
+                            <input
+                              type="number"
+                              value={item.quantity}
+                              onChange={(e) => {
+                                const updated = [...editInventoryUsages];
+                                updated[index] = { ...updated[index], quantity: e.target.value };
+                                setEditInventoryUsages(updated);
+                              }}
+                              placeholder="Количество"
+                              className="input w-full"
+                              min="0"
+                              step="0.01"
+                            />
+                          </div>
+                          
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditInventoryUsages(editInventoryUsages.filter((_, i) => i !== index));
+                            }}
+                            className="text-red-600 hover:text-red-800 dark:hover:text-red-400 p-2"
+                          >
+                            <X className="h-5 w-5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditModalOpen(false);
+                      setOrderToEdit(null);
+                      setEditInventoryUsages([]);
+                      setEditPaymentType('Cash');
+                      setEditSelectedWorkers([]);
+                      setEditWorkerCommissions({});
+                    }}
+                    className="btn btn-secondary"
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (!orderToEdit) return;
+
+                      try {
+                        // Update workers with commission percentages
+                        const workersData = editSelectedWorkers.map(userId => ({
+                          userId,
+                          commissionPercent: editWorkerCommissions[userId] || 0
+                        }));
+                        await apiService.updateOrderWorkers(orderToEdit.id, workersData);
+
+                        // Update payment type and inventory without changing status
+                        await apiService.addInventoryToOrder(orderToEdit.id, {
+                          inventoryUsages: editInventoryUsages
+                            .filter(item => item.inventoryItemId > 0 && item.quantity)
+                            .map(item => ({
+                              inventoryItemId: item.inventoryItemId,
+                              quantity: parseFloat(item.quantity)
+                            })),
+                          paymentType: editPaymentType,
+                          changeStatusToDone: false
+                        });
+
+                        // Refresh orders
+                        queryClient.invalidateQueries({ queryKey: ['orders'] });
+                        queryClient.invalidateQueries({ queryKey: ['inventory'] });
+                        
+                        // Close modal
+                        setIsEditModalOpen(false);
+                        setOrderToEdit(null);
+                        setEditInventoryUsages([]);
+                        setEditPaymentType('Cash');
+                        setEditSelectedWorkers([]);
+                        setEditWorkerCommissions({});
+                        
+                        alert('Заказ успешно обновлен!');
+                      } catch (error) {
+                        console.error('Ошибка при обновлении заказа:', error);
+                        alert('Ошибка при обновлении заказа. Проверьте консоль для деталей.');
+                      }
+                    }}
+                    className="btn btn-primary"
+                  >
+                    Сохранить изменения
+                  </button>
+                </div>
               </div>
             </div>
           </div>
