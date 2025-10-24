@@ -34,6 +34,9 @@ public partial class Order
     [Column("status")]
     public OrderStatus Status { get; set; } = OrderStatus.Created;
 
+    [Column("completed_at")]
+    public DateTime? CompletedAt { get; set; }
+
     public virtual ICollection<OrderInventoryUsage> Orderinventoryusages { get; set; } = new List<OrderInventoryUsage>();
 
     public virtual ICollection<OrderService> Orderservices { get; set; } = new List<OrderService>();

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { WorkerRating, CreateWorkerRatingRequest } from '../types/api';
+import type { WorkerRating, CreateWorkerRatingRequest, Notification } from '../types/api';
 
 class ApiService {
   private api;
@@ -273,6 +273,32 @@ class ApiService {
 
   async createWorkerRating(data: CreateWorkerRatingRequest): Promise<WorkerRating> {
     const response = await this.api.post('/workerrating', data);
+    return response.data;
+  }
+
+  // Notification API
+  async getUserNotifications(userId: number): Promise<Notification[]> {
+    const response = await this.api.get(`/notification/user/${userId}`);
+    return response.data;
+  }
+
+  async getUnreadNotificationsCount(userId: number): Promise<{ unreadCount: number }> {
+    const response = await this.api.get(`/notification/user/${userId}/unread-count`);
+    return response.data;
+  }
+
+  async markNotificationAsRead(notificationId: number) {
+    const response = await this.api.put(`/notification/${notificationId}/mark-read`);
+    return response.data;
+  }
+
+  async markMultipleNotificationsAsRead(notificationIds: number[]) {
+    const response = await this.api.put('/notification/mark-multiple-read', { notificationIds });
+    return response.data;
+  }
+
+  async deleteNotification(notificationId: number) {
+    const response = await this.api.delete(`/notification/${notificationId}`);
     return response.data;
   }
 }

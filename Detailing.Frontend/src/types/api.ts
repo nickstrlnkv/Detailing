@@ -154,6 +154,7 @@ export interface Order {
   carColor?: string;
   vehicleRegistrationPlate?: string;
   orderDate: string;
+  completedAt?: string;
   totalAmount: number;
   totalCost: number;
   profit: number;
@@ -247,6 +248,9 @@ export interface User {
 export interface UserOrder {
   orderId: number;
   clientName: string;
+  status: string;
+  carInfo?: string;
+  vehicleRegistrationPlate?: string;
   orderDate: string;
   earnedAmount: number;
   services: string[];
@@ -259,6 +263,23 @@ export interface WorkerRating {
   rating: number;
   comment?: string;
   createdAt: string;
+}
+
+export interface Notification {
+  id: number;
+  userId: number;
+  orderId?: number;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface CreateNotificationRequest {
+  userId: number;
+  orderId?: number;
+  title: string;
+  message: string;
 }
 
 export interface CreateWorkerRatingRequest {

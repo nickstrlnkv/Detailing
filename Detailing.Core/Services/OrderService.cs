@@ -1,6 +1,7 @@
 using Detailing.Core.Data;
 using Detailing.Core.Interfaces;
 using Detailing.Core.DTOs.Order;
+using Detailing.Core.DTOs.Notification;
 using Detailing.Core.Entities;
 using Detailing.Core.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -10,10 +11,12 @@ namespace Detailing.Core.Services;
 public class OrderService : IOrderService
 {
     private readonly DetailingDatabaseContext _context;
+    private readonly INotificationService _notificationService;
 
-    public OrderService(DetailingDatabaseContext context)
+    public OrderService(DetailingDatabaseContext context, INotificationService notificationService)
     {
         _context = context;
+        _notificationService = notificationService;
     }
 
     public async Task<IEnumerable<OrderDto>> GetAllAsync()
@@ -44,6 +47,7 @@ public class OrderService : IOrderService
                 AcquiringFee = o.AcquiringFee,
                 OverheadAmount = o.OverheadAmount,
                 OrderDate = o.OrderDate ?? DateTime.MinValue,
+                CompletedAt = o.CompletedAt,
                 Workers = o.Orderworkers.Select(ow => new OrderWorkerDto
                 {
                     Id = ow.Id,
@@ -158,6 +162,12 @@ public class OrderService : IOrderService
         // Add workers to the order if specified
         if (dto.WorkerIds != null && dto.WorkerIds.Any())
         {
+            // Загружаем клиента и автомобиль для уведомления
+            var client = await _context.Clients.FindAsync(dto.ClientId);
+            var vehicle = dto.VehicleId.HasValue 
+                ? await _context.ClientVehicles.FindAsync(dto.VehicleId.Value) 
+                : null;
+            
             foreach (var workerId in dto.WorkerIds)
             {
                 // Получаем процент комиссии работника из его профиля
@@ -169,6 +179,24 @@ public class OrderService : IOrderService
                     CommissionPercent = user?.CommissionPercent ?? 0
                 };
                 _context.Set<OrderWorker>().Add(orderWorker);
+                
+                // Создаем уведомление для работника
+                var carInfo = vehicle != null 
+                    ? $"{vehicle.CarManufacturer} {vehicle.CarModel}"
+                    : (client?.CarManufacturer != null && client?.CarModel != null
+                        ? $"{client.CarManufacturer} {client.CarModel}"
+                        : "автомобиль");
+                
+                var plateInfo = vehicle?.VehicleRegistrationPlate ?? client?.VehicleRegistrationPlate;
+                var carDescription = plateInfo != null ? $"{carInfo} ({plateInfo})" : carInfo;
+                
+                await _notificationService.CreateAsync(new CreateNotificationDto
+                {
+                    UserId = workerId,
+                    OrderId = order.Id,
+                    Title = "Новое назначение на заказ",
+                    Message = $"Вы назначены на работу с {carDescription}. Клиент: {client?.Name ?? "Неизвестен"}. Заказ #{order.Id}"
+                });
             }
             await _context.SaveChangesAsync();
         }
@@ -199,6 +227,7 @@ public class OrderService : IOrderService
             PaymentType = order.PaymentType,
             AcquiringFee = order.AcquiringFee,
             OrderDate = order.OrderDate ?? DateTime.MinValue,
+            CompletedAt = order.CompletedAt,
         };
     }
 
@@ -207,7 +236,15 @@ public class OrderService : IOrderService
         var order = await _context.Orders.FindAsync(id);
         if (order == null) return false;
 
+        var oldStatus = order.Status;
         order.Status = dto.Status;
+        
+        // Проставляем дату выполнения при переходе в статус Done
+        if (dto.Status == OrderStatus.Done && oldStatus != OrderStatus.Done)
+        {
+            order.CompletedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+        }
+        
         await _context.SaveChangesAsync();
 
         return true;
@@ -255,6 +292,7 @@ public class OrderService : IOrderService
         // Обновляем total_cost и статус заказа
         order.TotalCost = totalCost;
         order.Status = OrderStatus.Done;
+        order.CompletedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
         order.PaymentType = dto.PaymentType;
 
         // Получаем процент эквайринга для выбранного типа оплаты

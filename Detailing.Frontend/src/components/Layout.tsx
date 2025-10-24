@@ -8,6 +8,7 @@ import {
   ShoppingCart, 
   Package, 
   Settings,
+  Bell,
   Info,
   LogOut,
   Menu,
@@ -34,6 +35,7 @@ const navigation = [
   { name: 'Инвентарь', href: '/inventory', icon: Package, roles: ['Owner', 'Admin', 'Accountant'] },
   { name: 'Расходы', href: '/expenses', icon: Wallet, roles: ['Owner', 'Admin', 'Accountant'] },
   { name: 'Мой профиль', href: '/my-profile', icon: UserIcon, roles: ['Owner', 'Admin', 'Accountant', 'Worker'] },
+  { name: 'Уведомления', href: '/notifications', icon: Bell, roles: ['Owner', 'Admin', 'Accountant', 'Worker'] },
   { name: 'Настройки', href: '/settings', icon: Settings, roles: ['Owner', 'Admin', 'Accountant', 'Worker'] },
   { name: 'О приложении', href: '/about', icon: Info, roles: ['Owner', 'Admin', 'Accountant', 'Worker'] },
 ];

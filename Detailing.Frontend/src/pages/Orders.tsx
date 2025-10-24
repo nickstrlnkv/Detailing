@@ -482,7 +482,10 @@ export default function Orders() {
                     Клиент / Машина
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Дата
+                    Дата создания
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Дата выполнения
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Сумма
@@ -534,6 +537,16 @@ export default function Orders() {
                         <Calendar className="h-4 w-4 mr-2" />
                         {order.orderDate ? format(new Date(order.orderDate), 'dd.MM.yyyy', { locale: ru }) : '-'}
                       </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {order.completedAt ? (
+                        <div className="flex items-center text-sm text-green-600 dark:text-green-400">
+                          <Calendar className="h-4 w-4 mr-2" />
+                          {format(new Date(order.completedAt), 'dd.MM.yyyy HH:mm', { locale: ru })}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-400">—</span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
                       ₽{order.totalAmount.toLocaleString()}

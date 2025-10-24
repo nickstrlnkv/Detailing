@@ -20,6 +20,7 @@ public class OrderDto
     public decimal? AcquiringFee { get; set; }
     public decimal? OverheadAmount { get; set; }
     public DateTime OrderDate { get; set; }
+    public DateTime? CompletedAt { get; set; }
     public List<OrderWorkerDto> Workers { get; set; } = new();
     public List<OrderServiceDetailDto> Services { get; set; } = new();
 }

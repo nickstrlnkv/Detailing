@@ -118,7 +118,7 @@ public class BalanceService : IBalanceService
                 PaymentType = paySalaryDto.PaymentType.ToString(),
                 Amount = -paySalaryDto.Amount, // Negative for expense
                 TransactionType = "SalaryPayment",
-                Description = paySalaryDto.Description ?? $"Salary payment to {user.Username}",
+                Description = paySalaryDto.Description ?? $"Выдача зарплаты пользователю {user.Username}",
                 UserId = paySalaryDto.UserId,
                 CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
             };

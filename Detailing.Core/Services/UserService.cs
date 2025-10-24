@@ -150,6 +150,8 @@ public class UserService : IUserService
             .Include(ow => ow.Order)
                 .ThenInclude(o => o.Client)
             .Include(ow => ow.Order)
+                .ThenInclude(o => o.Vehicle)
+            .Include(ow => ow.Order)
                 .ThenInclude(o => o.Orderservices)
                     .ThenInclude(os => os.Service)
             .Where(ow => ow.UserId == userId);
@@ -182,6 +184,14 @@ public class UserService : IUserService
                 {
                     OrderId = ow.Order.Id,
                     ClientName = ow.Order.Client.Name,
+                    Status = ow.Order.Status.ToString(),
+                    CarInfo = ow.Order.Vehicle != null 
+                        ? $"{ow.Order.Vehicle.CarManufacturer} {ow.Order.Vehicle.CarModel}"
+                        : (ow.Order.Client.CarManufacturer != null && ow.Order.Client.CarModel != null
+                            ? $"{ow.Order.Client.CarManufacturer} {ow.Order.Client.CarModel}"
+                            : null),
+                    VehicleRegistrationPlate = ow.Order.Vehicle?.VehicleRegistrationPlate 
+                        ?? ow.Order.Client.VehicleRegistrationPlate,
                     OrderDate = ow.Order.OrderDate ?? DateTime.MinValue,
                     EarnedAmount = ow.EarnedAmount ?? 0,
                     Services = ow.Order.Orderservices.Select(os => os.Service.Name).ToList()

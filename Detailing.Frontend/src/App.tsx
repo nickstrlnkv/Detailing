@@ -16,6 +16,7 @@ import Settings from './pages/Settings';
 import About from './pages/About';
 import MyProfile from './pages/MyProfile';
 import UserProfile from './pages/UserProfile';
+import Notifications from './pages/Notifications';
 import Expenses from './pages/Expenses';
 
 // Create a client
@@ -85,6 +86,7 @@ function App() {
               </ProtectedRoute>
             } />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/notifications" element={<Notifications />} />
             <Route path="/my-profile" element={<MyProfile />} />
             <Route path="/user-profile/:id" element={
               <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>

@@ -48,6 +48,8 @@ public partial class DetailingDatabaseContext : DbContext
 
     public virtual DbSet<WorkerRating> WorkerRatings { get; set; }
 
+    public virtual DbSet<Notification> Notifications { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -214,6 +216,9 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasMaxLength(50)
                 .HasColumnName("status")
                 .HasConversion<string>();
+            entity.Property(e => e.CompletedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("completed_at");
             entity.Property(e => e.TotalAmount)
                 .HasPrecision(12, 2)
                 .HasDefaultValueSql("0")
@@ -490,6 +495,39 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasForeignKey(d => d.WorkerId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("fk_worker_ratings_worker");
+        });
+
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.ToTable("notifications");
+
+            entity.HasKey(e => e.Id).HasName("notifications_pkey");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.Title)
+                .HasMaxLength(255)
+                .HasColumnName("title");
+            entity.Property(e => e.Message)
+                .HasColumnName("message");
+            entity.Property(e => e.IsRead)
+                .HasDefaultValue(false)
+                .HasColumnName("is_read");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.User).WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_notifications_user");
+
+            entity.HasOne(d => d.Order).WithMany()
+                .HasForeignKey(d => d.OrderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_notifications_order");
         });
 
         OnModelCreatingPartial(modelBuilder);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, DollarSign, Package, Wallet } from 'lucide-react';
+import { ArrowLeft, DollarSign, Package, Wallet, Car } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { UserProfileStats, User } from '../types/api';
 import { format } from 'date-fns';
@@ -18,7 +18,11 @@ export default function UserProfile() {
 
   const { data: stats, isLoading } = useQuery<UserProfileStats>({
     queryKey: ['userProfileStats', id, appliedDateFrom, appliedDateTo],
-    queryFn: () => apiService.getUserProfileStats(Number(id), appliedDateFrom || undefined, appliedDateTo || undefined),
+    queryFn: async () => {
+      const data = await apiService.getUserProfileStats(Number(id), appliedDateFrom || undefined, appliedDateTo || undefined);
+      console.log('User profile stats:', data);
+      return data;
+    },
     enabled: !!id,
   });
 
@@ -158,7 +162,7 @@ export default function UserProfile() {
 
       {/* Orders History */}
       <div className="card">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">История заказов</h2>
+        <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-6">История заказов</h2>
         {stats.orders.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-gray-500 dark:text-gray-400">Нет заказов за выбранный период</p>
@@ -170,6 +174,9 @@ export default function UserProfile() {
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     № Заказа
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Статус
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Клиент
@@ -186,31 +193,65 @@ export default function UserProfile() {
                 </tr>
               </thead>
               <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                {stats.orders.map((order) => (
-                  <tr key={order.orderId} className="hover:bg-gray-50 dark:hover:bg-gray-700">
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900 dark:text-gray-100">#{order.orderId}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900 dark:text-gray-100">{order.clientName}</div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-500 dark:text-gray-400">
-                        {format(new Date(order.orderDate), 'dd.MM.yyyy', { locale: ru })}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="text-sm text-gray-900 dark:text-gray-100">
-                        {order.services.map((service, idx) => (
-                          <div key={idx} className="text-xs">{service}</div>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
-                      ₽{order.earnedAmount.toLocaleString()}
-                    </td>
-                  </tr>
-                ))}
+                {stats.orders.map((order) => {
+                  console.log('Order data:', order);
+                  const statusLabels: Record<string, string> = {
+                    'Created': 'Создан',
+                    'InGarage': 'В гараже',
+                    'InProgress': 'В работе',
+                    'Done': 'Выполнен',
+                    'Taken': 'Выдан',
+                  };
+                  const statusColors: Record<string, string> = {
+                    'Created': 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+                    'InGarage': 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
+                    'InProgress': 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300',
+                    'Done': 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
+                    'Taken': 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300',
+                  };
+
+                  return (
+                    <tr key={order.orderId} className="hover:bg-gray-50 dark:hover:bg-gray-700">
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">#{order.orderId}</div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${statusColors[order.status] || 'bg-gray-100 text-gray-800'}`}>
+                          {statusLabels[order.status] || order.status}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm font-medium text-gray-900 dark:text-gray-100">{order.clientName}</div>
+                        {(order.carInfo || order.vehicleRegistrationPlate) && (
+                          <div className="flex items-center gap-2 mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            <Car className="h-3 w-3" />
+                            <span>
+                              {order.carInfo}
+                              {order.vehicleRegistrationPlate && (
+                                <span className="ml-1 font-medium">• {order.vehicleRegistrationPlate}</span>
+                              )}
+                            </span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <div className="text-sm text-gray-500 dark:text-gray-400">
+                          {format(new Date(order.orderDate), 'dd.MM.yyyy', { locale: ru })}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-gray-900 dark:text-gray-100">
+                          {order.services.map((service, idx) => (
+                            <div key={idx} className="text-xs">{service}</div>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600 dark:text-green-400">
+                        ₽{order.earnedAmount.toLocaleString()}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
