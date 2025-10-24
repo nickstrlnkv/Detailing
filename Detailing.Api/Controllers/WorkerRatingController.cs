@@ -51,4 +51,19 @@ public class WorkerRatingController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPut("{id}")]
+    [Authorize(Roles = "Owner,Admin")]
+    public async Task<IActionResult> Update(int id, UpdateWorkerRatingDto dto)
+    {
+        try
+        {
+            var rating = await _ratingService.UpdateRatingAsync(id, dto);
+            return Ok(rating);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

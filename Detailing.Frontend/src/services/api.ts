@@ -276,6 +276,11 @@ class ApiService {
     return response.data;
   }
 
+  async updateWorkerRating(ratingId: number, data: { rating: number; comment?: string }): Promise<WorkerRating> {
+    const response = await this.api.put(`/workerrating/${ratingId}`, data);
+    return response.data;
+  }
+
   // Notification API
   async getUserNotifications(userId: number): Promise<Notification[]> {
     const response = await this.api.get(`/notification/user/${userId}`);

@@ -99,4 +99,32 @@ public class WorkerRatingService
 
         return ratings.Average(r => r.Rating);
     }
+
+    public async Task<WorkerRatingDto> UpdateRatingAsync(int ratingId, UpdateWorkerRatingDto dto)
+    {
+        var rating = await _context.WorkerRatings
+            .Include(r => r.Worker)
+            .FirstOrDefaultAsync(r => r.Id == ratingId);
+
+        if (rating == null)
+        {
+            throw new InvalidOperationException("Оценка не найдена");
+        }
+
+        rating.Rating = dto.Rating;
+        rating.Comment = dto.Comment;
+
+        await _context.SaveChangesAsync();
+
+        return new WorkerRatingDto
+        {
+            Id = rating.Id,
+            OrderId = rating.OrderId,
+            WorkerId = rating.WorkerId,
+            WorkerUsername = rating.Worker.Username,
+            Rating = rating.Rating,
+            Comment = rating.Comment,
+            CreatedAt = rating.CreatedAt ?? DateTime.MinValue
+        };
+    }
 }
