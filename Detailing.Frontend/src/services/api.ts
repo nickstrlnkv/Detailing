@@ -173,6 +173,16 @@ class ApiService {
     return response.data;
   }
 
+  async addServicesToOrder(id: number, services: {serviceId: number; customPrice?: number}[]) {
+    const response = await this.api.post(`/order/${id}/services`, { services });
+    return response.data;
+  }
+
+  async removeServiceFromOrder(orderId: number, orderServiceId: number) {
+    const response = await this.api.delete(`/order/${orderId}/services/${orderServiceId}`);
+    return response.data;
+  }
+
   async deleteOrder(id: number) {
     const response = await this.api.delete(`/order/${id}`);
     return response.data;

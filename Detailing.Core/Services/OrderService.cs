@@ -454,4 +454,218 @@ public class OrderService : IOrderService
 
         return true;
     }
+
+    public async Task<bool> AddServicesToOrderAsync(int orderId, AddServicesToOrderDto dto)
+    {
+        var order = await _context.Orders
+            .Include(o => o.Orderworkers)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+        
+        if (order == null) return false;
+
+        // Добавляем новые услуги
+        decimal additionalAmount = 0;
+        foreach (var serviceDto in dto.Services)
+        {
+            var service = await _context.Services.FindAsync(serviceDto.ServiceId);
+            if (service != null)
+            {
+                var price = serviceDto.CustomPrice ?? service.BasePrice;
+                var orderService = new Entities.OrderService
+                {
+                    OrderId = orderId,
+                    ServiceId = serviceDto.ServiceId,
+                    CustomPrice = price
+                };
+                _context.Set<Entities.OrderService>().Add(orderService);
+                additionalAmount += price;
+            }
+        }
+
+        // Обновляем total_amount заказа
+        order.TotalAmount = (order.TotalAmount ?? 0) + additionalAmount;
+
+        // Пересчитываем все финансовые показатели
+        decimal totalCost = order.TotalCost ?? 0;
+        decimal acquiringFee = order.AcquiringFee ?? 0;
+        
+        // Если есть тип оплаты, пересчитываем комиссию эквайринга
+        if (!string.IsNullOrEmpty(order.PaymentType))
+        {
+            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
+            decimal acquiringFeePercent = balance?.AcquiringFeePercent ?? 0;
+            acquiringFee = (order.TotalAmount ?? 0) * (acquiringFeePercent / 100);
+            order.AcquiringFee = acquiringFee;
+        }
+
+        // Валовая прибыль = total_amount - total_cost - acquiring_fee
+        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee;
+
+        // Пересчитываем зарплаты работников
+        var orderWorkers = await _context.Set<OrderWorker>()
+            .Where(ow => ow.OrderId == orderId)
+            .ToListAsync();
+
+        decimal totalCommissions = 0;
+        foreach (var orderWorker in orderWorkers)
+        {
+            // Возвращаем старую зарплату
+            if (orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
+            {
+                var user = await _context.Users.FindAsync(orderWorker.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0) - orderWorker.EarnedAmount.Value;
+                }
+            }
+
+            // Рассчитываем новую зарплату
+            if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
+            {
+                orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
+                totalCommissions += orderWorker.EarnedAmount.Value;
+
+                // Добавляем новую зарплату к балансу работника
+                var user = await _context.Users.FindAsync(orderWorker.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
+                }
+            }
+        }
+
+        // Чистая прибыль = валовая прибыль - комиссии работников
+        order.Profit = grossProfit - totalCommissions;
+
+        // Если заказ уже был оплачен, обновляем баланс
+        if (!string.IsNullOrEmpty(order.PaymentType) && order.Status == OrderStatus.Done)
+        {
+            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
+            if (balance != null)
+            {
+                // Добавляем разницу (новая сумма минус комиссия эквайринга)
+                decimal amountToAdd = additionalAmount - (additionalAmount * (balance.AcquiringFeePercent / 100));
+                balance.Amount += amountToAdd;
+                balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+                // Создаем транзакцию дохода
+                var transaction = new BalanceTransaction
+                {
+                    BalanceId = balance.Id,
+                    PaymentType = order.PaymentType,
+                    Amount = amountToAdd,
+                    TransactionType = "Income",
+                    Description = $"Добавление услуг к заказу #{orderId}",
+                    OrderId = orderId,
+                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                };
+                _context.BalanceTransactions.Add(transaction);
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> RemoveServiceFromOrderAsync(int orderId, int orderServiceId)
+    {
+        var order = await _context.Orders
+            .Include(o => o.Orderservices)
+            .Include(o => o.Orderworkers)
+            .FirstOrDefaultAsync(o => o.Id == orderId);
+
+        if (order == null)
+            return false;
+
+        var orderService = order.Orderservices.FirstOrDefault(os => os.Id == orderServiceId);
+        if (orderService == null)
+            return false;
+
+        // Сохраняем цену удаляемой услуги
+        decimal servicePrice = orderService.CustomPrice;
+
+        // Удаляем услугу
+        _context.Set<Entities.OrderService>().Remove(orderService);
+
+        // Обновляем общую сумму заказа
+        order.TotalAmount = (order.TotalAmount ?? 0) - servicePrice;
+
+        // Пересчитываем комиссию эквайринга
+        decimal acquiringFee = 0;
+        if (!string.IsNullOrEmpty(order.PaymentType))
+        {
+            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
+            if (balance != null)
+            {
+                acquiringFee = (order.TotalAmount ?? 0) * (balance.AcquiringFeePercent / 100);
+            }
+        }
+        order.AcquiringFee = acquiringFee;
+
+        // Пересчитываем прибыль
+        decimal totalCost = order.TotalCost ?? 0;
+        decimal overheadAmount = order.OverheadAmount ?? 0;
+        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee - overheadAmount;
+
+        // Пересчитываем зарплаты работников
+        decimal totalCommissions = 0;
+        foreach (var orderWorker in order.Orderworkers)
+        {
+            // Возвращаем старую зарплату
+            if (orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
+            {
+                var user = await _context.Users.FindAsync(orderWorker.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0) - orderWorker.EarnedAmount.Value;
+                }
+            }
+
+            // Рассчитываем новую зарплату
+            if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
+            {
+                orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
+                totalCommissions += orderWorker.EarnedAmount.Value;
+
+                // Добавляем новую зарплату к балансу работника
+                var user = await _context.Users.FindAsync(orderWorker.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
+                }
+            }
+        }
+
+        // Чистая прибыль = валовая прибыль - комиссии работников
+        order.Profit = grossProfit - totalCommissions;
+
+        // Если заказ был оплачен, обновляем баланс
+        if (!string.IsNullOrEmpty(order.PaymentType) && order.Status == OrderStatus.Done)
+        {
+            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
+            if (balance != null)
+            {
+                // Вычитаем сумму услуги с учетом комиссии эквайринга
+                decimal amountToSubtract = servicePrice - (servicePrice * (balance.AcquiringFeePercent / 100));
+                balance.Amount -= amountToSubtract;
+                balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+                // Создаем транзакцию расхода
+                var transaction = new BalanceTransaction
+                {
+                    BalanceId = balance.Id,
+                    PaymentType = order.PaymentType,
+                    Amount = -amountToSubtract,
+                    TransactionType = "Expense",
+                    Description = $"Удаление услуги из заказа #{orderId}",
+                    OrderId = orderId,
+                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                };
+                _context.BalanceTransactions.Add(transaction);
+            }
+        }
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
 }

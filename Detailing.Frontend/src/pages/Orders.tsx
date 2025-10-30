@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check, Edit } from 'lucide-react';
+import { Plus, Search, Trash2, ShoppingCart, User, DollarSign, Calendar, X, UserPlus, Check, Edit, Car } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { Order, Service, User as UserType, Client, CreateClientRequest, ClientVehicle } from '../types/api';
 import { OrderStatus, ClientSource } from '../types/api';
@@ -22,6 +22,16 @@ const statusLabels: Record<OrderStatus, string> = {
   [OrderStatus.InProgress]: 'В работе',
   [OrderStatus.Done]: 'Выполнен',
   [OrderStatus.Taken]: 'Выдан',
+};
+
+const unitLabels: Record<string, string> = {
+  'Piece': 'шт',
+  'Milliliters': 'мл',
+  'Liter': 'л',
+  'Gram': 'г',
+  'Kilogram': 'кг',
+  'Meter': 'м',
+  'Set': 'компл',
 };
 
 interface OrderServiceItem {
@@ -56,6 +66,7 @@ export default function Orders() {
   const [editPaymentType, setEditPaymentType] = useState<string>('Cash');
   const [editSelectedWorkers, setEditSelectedWorkers] = useState<number[]>([]);
   const [editWorkerCommissions, setEditWorkerCommissions] = useState<{[userId: number]: number}>({});
+  const [editServices, setEditServices] = useState<OrderServiceItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
@@ -184,6 +195,20 @@ export default function Orders() {
         ? prev.filter(id => id !== workerId)
         : [...prev, workerId]
     );
+  };
+
+  const addEditService = () => {
+    setEditServices([...editServices, { serviceId: 0, useBasePrice: true, customPrice: '' }]);
+  };
+
+  const removeEditService = (index: number) => {
+    setEditServices(editServices.filter((_, i) => i !== index));
+  };
+
+  const updateEditService = (index: number, field: keyof OrderServiceItem, value: any) => {
+    const updated = [...editServices];
+    updated[index] = { ...updated[index], [field]: value };
+    setEditServices(updated);
   };
 
   const addInventoryUsage = () => {
@@ -493,6 +518,9 @@ export default function Orders() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Дата выполнения
                   </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider w-64">
+                    Автомобиль
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                     Статус
                   </th>
@@ -531,6 +559,8 @@ export default function Orders() {
                             setEditPaymentType(order.paymentType || 'Cash');
                             // Don't load existing inventory - keep edit list empty to avoid duplication
                             setEditInventoryUsages([]);
+                            // Don't load existing services - keep edit list empty to avoid duplication
+                            setEditServices([]);
                             // Load existing workers
                             setEditSelectedWorkers(order.workers?.map(w => w.userId) || []);
                             // Load existing worker commissions
@@ -575,6 +605,28 @@ export default function Orders() {
                       ) : (
                         <span className="text-sm text-gray-400">—</span>
                       )}
+                    </td>
+                    {/* Vehicle */}
+                    <td className="px-6 py-4">
+                      <div className="flex flex-col space-y-1">
+                        <div className="flex items-center text-sm font-medium text-gray-900 dark:text-gray-100">
+                          <User className="h-4 w-4 mr-2 text-gray-400" />
+                          {order.clientName || `ID: ${order.clientId}`}
+                        </div>
+                        {(order.carManufacturer || order.carModel || order.carColor || order.vehicleRegistrationPlate) && (
+                          <div className="flex items-start text-xs text-gray-500 dark:text-gray-400">
+                            <Car className="h-3.5 w-3.5 mr-2 mt-0.5 flex-shrink-0" />
+                            <div>
+                              {order.carManufacturer && order.carModel 
+                                ? `${order.carManufacturer} ${order.carModel}` 
+                                : order.carManufacturer || order.carModel || ''}
+                              {order.carColor && ` • ${order.carColor}`}
+                              {order.vehicleRegistrationPlate && ` • ${order.vehicleRegistrationPlate}`}
+                              {!order.carManufacturer && !order.carModel && !order.carColor && order.vehicleRegistrationPlate && order.vehicleRegistrationPlate}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </td>
                     {/* Status */}
                     <td className="px-6 py-4 whitespace-nowrap">
@@ -1494,7 +1546,10 @@ export default function Orders() {
                     setIsEditModalOpen(false);
                     setOrderToEdit(null);
                     setEditInventoryUsages([]);
+                    setEditServices([]);
                     setEditPaymentType('Cash');
+                    setEditSelectedWorkers([]);
+                    setEditWorkerCommissions({});
                   }}
                   className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
@@ -1570,19 +1625,117 @@ export default function Orders() {
                   </div>
                 </div>
 
-                {/* Services */}
-                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">Услуги</h3>
+                {/* Current Services */}
+                <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">Текущие услуги</h3>
                   {orderToEdit.services && orderToEdit.services.length > 0 ? (
-                    <div className="space-y-1">
+                    <div className="space-y-2">
                       {orderToEdit.services.map((service) => (
-                        <div key={service.id} className="text-sm text-gray-900 dark:text-gray-100">
-                          • {service.serviceName} - ₽{service.customPrice.toLocaleString()}
+                        <div key={service.id} className="flex items-center justify-between p-2 bg-white dark:bg-gray-700 rounded">
+                          <span className="text-sm text-gray-900 dark:text-gray-100">
+                            {service.serviceName} - ₽{service.customPrice.toLocaleString()}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (window.confirm(`Вы уверены, что хотите удалить услугу "${service.serviceName}"?`)) {
+                                try {
+                                  await apiService.removeServiceFromOrder(orderToEdit.id, service.id);
+                                  queryClient.invalidateQueries({ queryKey: ['orders'] });
+                                  // Обновляем данные заказа в модальном окне
+                                  const updatedOrder = await apiService.getOrder(orderToEdit.id);
+                                  setOrderToEdit(updatedOrder);
+                                  alert('Услуга успешно удалена!');
+                                } catch (error) {
+                                  console.error('Ошибка при удалении услуги:', error);
+                                  alert('Ошибка при удалении услуги. Проверьте консоль для деталей.');
+                                }
+                              }
+                            }}
+                            className="text-red-600 hover:text-red-800 dark:hover:text-red-400 p-1"
+                            title="Удалить услугу"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
                         </div>
                       ))}
                     </div>
                   ) : (
                     <p className="text-sm text-gray-500 dark:text-gray-400">Нет услуг</p>
+                  )}
+                </div>
+
+                {/* Add More Services */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Добавить услуги</h3>
+                    <button
+                      type="button"
+                      onClick={addEditService}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <Plus className="h-4 w-4 mr-1" />
+                      Добавить
+                    </button>
+                  </div>
+
+                  {editServices.length === 0 ? (
+                    <div className="text-center py-6 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
+                      Нет дополнительных услуг
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {editServices.map((item, index) => (
+                        <div key={index} className="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                          <div className="flex-1 space-y-3">
+                            <select
+                              value={item.serviceId}
+                              onChange={(e) => updateEditService(index, 'serviceId', parseInt(e.target.value))}
+                              className="input w-full"
+                            >
+                              <option value={0}>Выберите услугу</option>
+                              {services.map((service) => (
+                                <option key={service.id} value={service.id}>
+                                  {service.name} (базовая цена: ₽{service.basePrice.toLocaleString()})
+                                </option>
+                              ))}
+                            </select>
+                            
+                            <div className="flex items-center gap-3">
+                              <label className="flex items-center">
+                                <input
+                                  type="checkbox"
+                                  checked={item.useBasePrice}
+                                  onChange={(e) => updateEditService(index, 'useBasePrice', e.target.checked)}
+                                  className="mr-2"
+                                />
+                                <span className="text-sm text-gray-700 dark:text-gray-300">Использовать базовую цену</span>
+                              </label>
+                              
+                              {!item.useBasePrice && (
+                                <input
+                                  type="number"
+                                  value={item.customPrice}
+                                  onChange={(e) => updateEditService(index, 'customPrice', e.target.value)}
+                                  placeholder="Своя цена"
+                                  className="input flex-1"
+                                  min="0"
+                                  step="0.01"
+                                />
+                              )}
+                            </div>
+                          </div>
+                          
+                          <button
+                            type="button"
+                            onClick={() => removeEditService(index)}
+                            className="text-red-600 hover:text-red-800 dark:hover:text-red-400 p-2"
+                          >
+                            <X className="h-5 w-5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
 
@@ -1696,7 +1849,7 @@ export default function Orders() {
                             {usage.inventoryItemName}
                           </span>
                           <span className="text-gray-600 dark:text-gray-400">
-                            {usage.quantityUsed} {usage.unit} × ₽{usage.costPrice.toLocaleString()} = ₽{(usage.quantityUsed * usage.costPrice).toLocaleString()}
+                            {usage.quantityUsed} {unitLabels[usage.unit] || usage.unit} × ₽{usage.costPrice.toLocaleString()} = ₽{(usage.quantityUsed * usage.costPrice).toLocaleString()}
                           </span>
                         </div>
                       ))}
@@ -1784,6 +1937,7 @@ export default function Orders() {
                       setIsEditModalOpen(false);
                       setOrderToEdit(null);
                       setEditInventoryUsages([]);
+                      setEditServices([]);
                       setEditPaymentType('Cash');
                       setEditSelectedWorkers([]);
                       setEditWorkerCommissions({});
@@ -1798,6 +1952,20 @@ export default function Orders() {
                       if (!orderToEdit) return;
 
                       try {
+                        // Add new services if any
+                        if (editServices.length > 0) {
+                          const servicesData = editServices
+                            .filter(s => s.serviceId > 0)
+                            .map(s => ({
+                              serviceId: s.serviceId,
+                              customPrice: s.useBasePrice ? undefined : parseFloat(s.customPrice) || undefined
+                            }));
+                          
+                          if (servicesData.length > 0) {
+                            await apiService.addServicesToOrder(orderToEdit.id, servicesData);
+                          }
+                        }
+
                         // Update workers with commission percentages
                         const workersData = editSelectedWorkers.map(userId => ({
                           userId,
@@ -1825,6 +1993,7 @@ export default function Orders() {
                         setIsEditModalOpen(false);
                         setOrderToEdit(null);
                         setEditInventoryUsages([]);
+                        setEditServices([]);
                         setEditPaymentType('Cash');
                         setEditSelectedWorkers([]);
                         setEditWorkerCommissions({});

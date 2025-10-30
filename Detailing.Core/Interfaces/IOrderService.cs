@@ -11,4 +11,6 @@ public interface IOrderService
     Task<bool> UpdateWorkersAsync(int orderId, UpdateOrderWorkersDto dto);
     Task<bool> DeleteAsync(int id);
     Task<bool> AddInventoryUsageAsync(int orderId, AddInventoryToOrderDto dto);
+    Task<bool> AddServicesToOrderAsync(int orderId, AddServicesToOrderDto dto);
+    Task<bool> RemoveServiceFromOrderAsync(int orderId, int orderServiceId);
 }

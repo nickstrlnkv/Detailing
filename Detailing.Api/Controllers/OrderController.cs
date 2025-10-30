@@ -82,4 +82,24 @@ public class OrderController : ControllerBase
 
         return NoContent();
     }
+
+    [HttpPost("{id}/services")]
+    public async Task<IActionResult> AddServices(int id, AddServicesToOrderDto dto)
+    {
+        var result = await _service.AddServicesToOrderAsync(id, dto);
+        if (!result)
+            return NotFound();
+
+        return NoContent();
+    }
+
+    [HttpDelete("{orderId}/services/{orderServiceId}")]
+    public async Task<IActionResult> RemoveService(int orderId, int orderServiceId)
+    {
+        var result = await _service.RemoveServiceFromOrderAsync(orderId, orderServiceId);
+        if (!result)
+            return NotFound();
+
+        return NoContent();
+    }
 }
