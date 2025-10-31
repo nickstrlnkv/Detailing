@@ -134,3 +134,14 @@ _NCrunch*
 
 # Activation file
 .activation
+
+# Docker
+.env
+.env.local
+*.tar
+*.tar.gz
+
+# Node modules (Frontend)
+Detailing.Frontend/node_modules/
+Detailing.Frontend/dist/
+Detailing.Frontend/.vite/

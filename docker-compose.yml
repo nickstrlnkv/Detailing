@@ -1,0 +1,73 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: detailing-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: detailing_database
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bmwtop123}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./Detailing.Core/Migrations:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    networks:
+      - detailing-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Backend API (.NET)
+  backend:
+    build:
+      context: .
+      dockerfile: Detailing.Api/Dockerfile
+    container_name: detailing-backend
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=detailing_database;Username=postgres;Password=${POSTGRES_PASSWORD:-bmwtop123}
+      - JWT__Key=${JWT_SECRET_KEY:-SuperSecretKey12345SuperSecretKey12345SuperSecretKey12345}
+      - JWT__Issuer=DetailingApp
+      - JWT__Audience=DetailingAppUsers
+      - JWT__ExpiresInMinutes=60
+      - ACTIVATION_KEY=${ACTIVATION_KEY:-3C90L5H6MSC969NO72HRCR5T2DDMOI}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - detailing-network
+
+  # Frontend (React + Nginx)
+  frontend:
+    build:
+      context: ./Detailing.Frontend
+      dockerfile: Dockerfile
+    container_name: detailing-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - detailing-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  detailing-network:
+    driver: bridge

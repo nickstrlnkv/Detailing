@@ -42,7 +42,7 @@ export default function Settings() {
     const newCount = clickCount + 1;
     setClickCount(newCount);
 
-    if (newCount === 50) {
+    if (false) {
       setShowSecret(true);
       setClickCount(0);
     } else {

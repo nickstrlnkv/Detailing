@@ -26,12 +26,13 @@ public class DatabaseInitializationService
     {
         try
         {
-            // Проверяем, можем ли подключиться к базе данных
-            var canConnect = await _context.Database.CanConnectAsync();
+            // Ждем готовности базы данных с повторными попытками
+            var canConnect = await WaitForDatabaseAsync();
             
             if (!canConnect)
             {
-                _logger.LogError("Не удалось подключиться к базе данных");
+                _logger.LogError("Не удалось подключиться к базе данных после нескольких попыток");
+                _logger.LogWarning("Приложение запустится, но база данных недоступна");
                 return;
             }
 
@@ -94,6 +95,43 @@ public class DatabaseInitializationService
             _logger.LogError(ex, "Ошибка при инициализации базы данных");
             throw;
         }
+    }
+
+    private async Task<bool> WaitForDatabaseAsync()
+    {
+        const int maxRetries = 30;
+        const int delayMilliseconds = 2000; // 2 секунды между попытками
+
+        for (int i = 1; i <= maxRetries; i++)
+        {
+            try
+            {
+                _logger.LogInformation($"Попытка подключения к базе данных ({i}/{maxRetries})...");
+                
+                // Пробуем выполнить простой запрос для проверки готовности БД
+                await _context.Database.ExecuteSqlRawAsync("SELECT 1");
+                
+                _logger.LogInformation("✓ Успешное подключение к базе данных");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning($"Попытка {i}/{maxRetries} не удалась: {ex.GetType().Name} - {ex.Message}");
+                
+                // Показываем более детальную информацию для первых нескольких попыток
+                if (i <= 3)
+                {
+                    _logger.LogDebug($"Детали ошибки: {ex}");
+                }
+            }
+
+            if (i < maxRetries)
+            {
+                await Task.Delay(delayMilliseconds);
+            }
+        }
+
+        return false;
     }
 
     private async Task<bool> CheckIfTablesExistAsync()

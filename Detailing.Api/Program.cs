@@ -58,6 +58,11 @@ public class Program
 
         var app = builder.Build();
 
+        // Ждем запуска PostgreSQL (простая задержка)
+        Console.WriteLine("Ожидание запуска PostgreSQL...");
+        await Task.Delay(15000); // 15 секунд
+        Console.WriteLine("Начинаем инициализацию базы данных...");
+
         // Initialize database
         using (var scope = app.Services.CreateScope())
         {
