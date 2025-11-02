@@ -83,6 +83,9 @@ public class DatabaseInitializationService
             {
                 _logger.LogInformation("База данных уже инициализирована");
                 
+                // Применяем миграции для существующих баз данных
+                await ApplyMigrationsAsync();
+                
                 // Проверяем и создаем начальные данные если их нет
                 await InitializeDefaultDataAsync();
                 
@@ -250,6 +253,103 @@ public class DatabaseInitializationService
         {
             _logger.LogError(ex, "Ошибка при создании пользователя Owner");
             throw;
+        }
+    }
+
+    private async Task ApplyMigrationsAsync()
+    {
+        try
+        {
+            _logger.LogInformation("Проверка и применение миграций...");
+            
+            // Проверяем и добавляем колонку completed_at в таблицу orders
+            var completedAtExists = await CheckColumnExistsAsync("orders", "completed_at");
+            if (!completedAtExists)
+            {
+                _logger.LogInformation("Добавление колонки completed_at в таблицу orders...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE orders ADD COLUMN completed_at TIMESTAMP WITHOUT TIME ZONE");
+                _logger.LogInformation("✓ Колонка completed_at добавлена");
+            }
+            
+            // Проверяем и добавляем колонку payment_type в таблицу orders
+            var paymentTypeExists = await CheckColumnExistsAsync("orders", "payment_type");
+            if (!paymentTypeExists)
+            {
+                _logger.LogInformation("Добавление колонки payment_type в таблицу orders...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE orders ADD COLUMN payment_type VARCHAR(50)");
+                _logger.LogInformation("✓ Колонка payment_type добавлена");
+            }
+            
+            // Проверяем и добавляем колонку acquiring_fee в таблицу orders
+            var acquiringFeeExists = await CheckColumnExistsAsync("orders", "acquiring_fee");
+            if (!acquiringFeeExists)
+            {
+                _logger.LogInformation("Добавление колонки acquiring_fee в таблицу orders...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE orders ADD COLUMN acquiring_fee NUMERIC(10,2)");
+                _logger.LogInformation("✓ Колонка acquiring_fee добавлена");
+            }
+            
+            // Проверяем и добавляем колонку overhead_amount в таблицу orders
+            var overheadAmountExists = await CheckColumnExistsAsync("orders", "overhead_amount");
+            if (!overheadAmountExists)
+            {
+                _logger.LogInformation("Добавление колонки overhead_amount в таблицу orders...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE orders ADD COLUMN overhead_amount NUMERIC(10,2)");
+                _logger.LogInformation("✓ Колонка overhead_amount добавлена");
+            }
+            
+            // Проверяем и добавляем колонку acquiring_fee_percent в таблицу balance
+            var acquiringFeePercentExists = await CheckColumnExistsAsync("balance", "acquiring_fee_percent");
+            if (!acquiringFeePercentExists)
+            {
+                _logger.LogInformation("Добавление колонки acquiring_fee_percent в таблицу balance...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE balance ADD COLUMN acquiring_fee_percent NUMERIC(5,2) DEFAULT 0");
+                _logger.LogInformation("✓ Колонка acquiring_fee_percent добавлена");
+            }
+            
+            _logger.LogInformation("✓ Все миграции применены успешно");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Ошибка при применении миграций (не критично)");
+        }
+    }
+    
+    private async Task<bool> CheckColumnExistsAsync(string tableName, string columnName)
+    {
+        try
+        {
+            var result = await _context.Database.ExecuteSqlRawAsync(
+                $@"SELECT 1 FROM information_schema.columns 
+                   WHERE table_name = '{tableName}' AND column_name = '{columnName}'");
+            return result > 0;
+        }
+        catch
+        {
+            // Если запрос не выполнился, пробуем альтернативный способ
+            try
+            {
+                var query = $@"
+                    SELECT EXISTS (
+                        SELECT 1 FROM information_schema.columns 
+                        WHERE table_name = '{tableName}' AND column_name = '{columnName}'
+                    )";
+                
+                using var command = _context.Database.GetDbConnection().CreateCommand();
+                command.CommandText = query;
+                await _context.Database.OpenConnectionAsync();
+                var exists = await command.ExecuteScalarAsync();
+                return exists != null && (bool)exists;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 
