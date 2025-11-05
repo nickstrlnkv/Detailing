@@ -216,6 +216,38 @@ export default function About() {
       <div className="card">
         <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">История изменений</h3>
         <div className="space-y-6">
+          {/* Version 1.1.0 */}
+          <div className="border-l-4 border-blue-500 pl-4">
+            <div className="flex items-center space-x-2 mb-2">
+              <span className="text-lg font-bold text-blue-600 dark:text-blue-400">v1.1.0</span>
+              <span className="text-sm text-gray-500 dark:text-gray-400">• Ноябрь 2025</span>
+            </div>
+            <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+              <div>
+                <p className="font-medium text-green-600 dark:text-green-400 mb-1">✨ Добавлено:</p>
+                <ul className="list-disc list-inside space-y-1 ml-2">
+                  <li>Возможность ручной корректировки стоимости расходников в заказе</li>
+                  <li>Система уведомлений для работников о новых заказах</li>
+                </ul>
+              </div>
+              <div className="mt-3">
+                <p className="font-medium text-blue-600 dark:text-blue-400 mb-1">🔧 Исправлено:</p>
+                <ul className="list-disc list-inside space-y-1 ml-2">
+                  <li>Дублирование зарплаты работников при изменении расходников</li>
+                  <li>Ошибка при отправке уведомлений</li>
+                </ul>
+              </div>
+              <div className="mt-3">
+                <p className="font-medium text-purple-600 dark:text-purple-400 mb-1">⚡ Улучшено:</p>
+                <ul className="list-disc list-inside space-y-1 ml-2">
+                  <li>Оптимизирован процесс инициализации базы данных</li>
+                  <li>Проверка базы данных на соответствие</li>
+                  <li>Добавлено отображение ручной корректировки в информации о заказе</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
           {/* Version 1.0.0 */}
           <div className="border-l-4 border-primary-500 pl-4">
             <div className="flex items-center space-x-2 mb-2">
@@ -257,11 +289,11 @@ export default function About() {
         <div className="flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-gray-700 dark:text-gray-300">Версия приложения</p>
-            <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">1.0.0</p>
+            <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">1.1.0</p>
           </div>
           <div className="text-right">
             <p className="text-sm text-gray-600 dark:text-gray-400">Дата релиза</p>
-            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Октябрь 2025</p>
+            <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Ноябрь 2025</p>
           </div>
         </div>
       </div>
