@@ -49,6 +49,7 @@ public class OrderService : IOrderService
                 PaymentType = o.PaymentType,
                 AcquiringFee = o.AcquiringFee,
                 OverheadAmount = o.OverheadAmount,
+                ManualConsumablesCost = o.ManualConsumablesCost,
                 OrderDate = o.OrderDate ?? DateTime.MinValue,
                 CompletedAt = o.CompletedAt,
                 Workers = o.Orderworkers.Select(ow => new OrderWorkerDto
@@ -114,6 +115,7 @@ public class OrderService : IOrderService
             PaymentType = order.PaymentType,
             AcquiringFee = order.AcquiringFee,
             OverheadAmount = order.OverheadAmount,
+            ManualConsumablesCost = order.ManualConsumablesCost,
             OrderDate = order.OrderDate ?? DateTime.MinValue,
             Workers = order.Orderworkers.Select(ow => new OrderWorkerDto
             {
@@ -354,6 +356,9 @@ public class OrderService : IOrderService
         var order = await _context.Orders.FindAsync(orderId);
         if (order == null) return false;
 
+        // Запоминаем старый статус для проверки, был ли заказ уже оплачен
+        var wasAlreadyDone = order.Status == OrderStatus.Done;
+
         // Получаем текущую стоимость расходников
         decimal totalCost = order.TotalCost ?? 0;
         
@@ -376,6 +381,13 @@ public class OrderService : IOrderService
 
             // Уменьшаем количество в инвентаре
             inventoryItem.Quantity -= usage.Quantity;
+        }
+
+        // Добавляем ручную корректировку стоимости расходников
+        if (dto.ManualConsumablesCost.HasValue)
+        {
+            order.ManualConsumablesCost = dto.ManualConsumablesCost.Value;
+            totalCost += dto.ManualConsumablesCost.Value;
         }
 
         // Обновляем total_cost и статус заказа
@@ -412,15 +424,27 @@ public class OrderService : IOrderService
         {
             if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
             {
-                // Рассчитываем заработок работника как процент от валовой прибыли
+                // Сохраняем старую зарплату для корректировки баланса
+                var oldEarnedAmount = orderWorker.EarnedAmount ?? 0;
+                
+                // Рассчитываем новую заработок работника как процент от валовой прибыли
                 orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
                 totalCommissions += orderWorker.EarnedAmount.Value;
 
-                // Добавляем заработок к балансу работника
+                // Обновляем баланс работника: вычитаем старую зарплату и добавляем новую
                 var user = await _context.Users.FindAsync(orderWorker.UserId);
                 if (user != null)
                 {
-                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
+                    // Если заказ уже был оплачен, корректируем баланс (убираем старую, добавляем новую)
+                    // Если заказ оплачивается впервые, просто добавляем
+                    if (wasAlreadyDone)
+                    {
+                        user.Balance = (user.Balance ?? 0) - oldEarnedAmount + orderWorker.EarnedAmount.Value;
+                    }
+                    else
+                    {
+                        user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
+                    }
                 }
             }
         }
@@ -429,7 +453,8 @@ public class OrderService : IOrderService
         order.Profit = grossProfit - totalCommissions;
 
         // Добавляем деньги на баланс выбранного типа оплаты (за вычетом комиссии эквайринга)
-        if (balance != null)
+        // ТОЛЬКО если заказ переходит в статус Done впервые (не был оплачен ранее)
+        if (balance != null && !wasAlreadyDone && (dto.ChangeStatusToDone ?? true))
         {
             decimal amountToAdd = (order.TotalAmount ?? 0) - acquiringFee;
             balance.Amount += amountToAdd;

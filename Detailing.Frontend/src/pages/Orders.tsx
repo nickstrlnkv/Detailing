@@ -67,6 +67,7 @@ export default function Orders() {
   const [editSelectedWorkers, setEditSelectedWorkers] = useState<number[]>([]);
   const [editWorkerCommissions, setEditWorkerCommissions] = useState<{[userId: number]: number}>({});
   const [editServices, setEditServices] = useState<OrderServiceItem[]>([]);
+  const [editManualConsumablesCost, setEditManualConsumablesCost] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const itemsPerPage = 10;
@@ -569,6 +570,7 @@ export default function Orders() {
                               commissions[w.userId] = w.commissionPercent || 0;
                             });
                             setEditWorkerCommissions(commissions);
+                            setEditManualConsumablesCost('');
                             setIsEditModalOpen(true);
                           }}
                           className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
@@ -1550,6 +1552,7 @@ export default function Orders() {
                     setEditPaymentType('Cash');
                     setEditSelectedWorkers([]);
                     setEditWorkerCommissions({});
+                    setEditManualConsumablesCost('');
                   }}
                   className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
@@ -1613,6 +1616,11 @@ export default function Orders() {
                     <div>
                       <span className="text-gray-600 dark:text-gray-400">Расходники:</span>
                       <span className="ml-2 font-medium text-red-600 dark:text-red-400">₽{orderToEdit.totalCost.toLocaleString()}</span>
+                      {orderToEdit.manualConsumablesCost && orderToEdit.manualConsumablesCost > 0 && (
+                        <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">
+                          (вкл. ₽{orderToEdit.manualConsumablesCost.toLocaleString()} ручная корректировка)
+                        </span>
+                      )}
                     </div>
                     <div>
                       <span className="text-gray-600 dark:text-gray-400">Зарплата:</span>
@@ -1929,6 +1937,25 @@ export default function Orders() {
                   )}
                 </div>
 
+                {/* Manual Consumables Cost */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                    Дополнительная стоимость расходников (₽)
+                  </label>
+                  <input
+                    type="number"
+                    value={editManualConsumablesCost}
+                    onChange={(e) => setEditManualConsumablesCost(e.target.value)}
+                    placeholder="0"
+                    className="input w-full"
+                    min="0"
+                    step="0.01"
+                  />
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Эта сумма будет добавлена к стоимости расходников из списка выше
+                  </p>
+                </div>
+
                 {/* Action Buttons */}
                 <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200 dark:border-gray-700">
                   <button
@@ -1941,6 +1968,7 @@ export default function Orders() {
                       setEditPaymentType('Cash');
                       setEditSelectedWorkers([]);
                       setEditWorkerCommissions({});
+                      setEditManualConsumablesCost('');
                     }}
                     className="btn btn-secondary"
                   >
@@ -1982,7 +2010,8 @@ export default function Orders() {
                               quantity: parseFloat(item.quantity)
                             })),
                           paymentType: editPaymentType,
-                          changeStatusToDone: false
+                          changeStatusToDone: false,
+                          manualConsumablesCost: editManualConsumablesCost ? parseFloat(editManualConsumablesCost) : undefined
                         });
 
                         // Refresh orders
@@ -1997,6 +2026,7 @@ export default function Orders() {
                         setEditPaymentType('Cash');
                         setEditSelectedWorkers([]);
                         setEditWorkerCommissions({});
+                        setEditManualConsumablesCost('');
                         
                         alert('Заказ успешно обновлен!');
                       } catch (error) {

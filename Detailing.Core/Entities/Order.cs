@@ -27,6 +27,9 @@ public partial class Order
     [Column("overhead_amount")]
     public decimal? OverheadAmount { get; set; }
 
+    [Column("manual_consumables_cost")]
+    public decimal? ManualConsumablesCost { get; set; }
+
     public virtual Client Client { get; set; } = null!;
 
     public virtual ClientVehicle? Vehicle { get; set; }

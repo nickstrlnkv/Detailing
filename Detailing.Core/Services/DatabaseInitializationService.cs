@@ -67,6 +67,7 @@ public class DatabaseInitializationService
                     _logger.LogInformation("  - balance (баланс)");
                     _logger.LogInformation("  - balance_transaction (транзакции)");
                     _logger.LogInformation("  - worker_ratings (оценки работников)");
+                    _logger.LogInformation("  - notifications (уведомления)");
                     
                     // Инициализируем начальные данные
                     await InitializeDefaultDataAsync();
@@ -312,6 +313,36 @@ public class DatabaseInitializationService
                 _logger.LogInformation("✓ Колонка acquiring_fee_percent добавлена");
             }
             
+            // Проверяем и добавляем колонку manual_consumables_cost в таблицу orders
+            var manualConsumablesCostExists = await CheckColumnExistsAsync("orders", "manual_consumables_cost");
+            if (!manualConsumablesCostExists)
+            {
+                _logger.LogInformation("Добавление колонки manual_consumables_cost в таблицу orders...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE orders ADD COLUMN manual_consumables_cost NUMERIC(10,2) DEFAULT 0");
+                _logger.LogInformation("✓ Колонка manual_consumables_cost добавлена");
+            }
+            
+            // Проверяем и создаем таблицу notifications
+            var notificationsTableExists = await CheckTableExistsAsync("notifications");
+            if (!notificationsTableExists)
+            {
+                _logger.LogInformation("Создание таблицы notifications...");
+                await _context.Database.ExecuteSqlRawAsync(@"
+                    CREATE TABLE notifications (
+                        id SERIAL PRIMARY KEY,
+                        user_id INTEGER NOT NULL,
+                        order_id INTEGER,
+                        title VARCHAR(255) NOT NULL,
+                        message TEXT NOT NULL,
+                        is_read BOOLEAN NOT NULL DEFAULT FALSE,
+                        created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                        CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                        CONSTRAINT fk_notifications_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+                    )");
+                _logger.LogInformation("✓ Таблица notifications создана");
+            }
+            
             _logger.LogInformation("✓ Все миграции применены успешно");
         }
         catch (Exception ex)
@@ -320,36 +351,83 @@ public class DatabaseInitializationService
         }
     }
     
+    private async Task<bool> CheckTableExistsAsync(string tableName)
+    {
+        try
+        {
+            var query = $@"
+                SELECT EXISTS (
+                    SELECT 1 FROM information_schema.tables 
+                    WHERE table_name = '{tableName}'
+                )";
+            
+            var connection = _context.Database.GetDbConnection();
+            var wasOpen = connection.State == System.Data.ConnectionState.Open;
+            
+            if (!wasOpen)
+            {
+                await connection.OpenAsync();
+            }
+            
+            try
+            {
+                using var command = connection.CreateCommand();
+                command.CommandText = query;
+                var result = await command.ExecuteScalarAsync();
+                return result != null && (bool)result;
+            }
+            finally
+            {
+                if (!wasOpen)
+                {
+                    await connection.CloseAsync();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, $"Ошибка при проверке существования таблицы {tableName}");
+            return false;
+        }
+    }
+    
     private async Task<bool> CheckColumnExistsAsync(string tableName, string columnName)
     {
         try
         {
-            var result = await _context.Database.ExecuteSqlRawAsync(
-                $@"SELECT 1 FROM information_schema.columns 
-                   WHERE table_name = '{tableName}' AND column_name = '{columnName}'");
-            return result > 0;
-        }
-        catch
-        {
-            // Если запрос не выполнился, пробуем альтернативный способ
+            var query = $@"
+                SELECT EXISTS (
+                    SELECT 1 FROM information_schema.columns 
+                    WHERE table_name = '{tableName}' AND column_name = '{columnName}'
+                )";
+            
+            var connection = _context.Database.GetDbConnection();
+            var wasOpen = connection.State == System.Data.ConnectionState.Open;
+            
+            if (!wasOpen)
+            {
+                await connection.OpenAsync();
+            }
+            
             try
             {
-                var query = $@"
-                    SELECT EXISTS (
-                        SELECT 1 FROM information_schema.columns 
-                        WHERE table_name = '{tableName}' AND column_name = '{columnName}'
-                    )";
-                
-                using var command = _context.Database.GetDbConnection().CreateCommand();
+                using var command = connection.CreateCommand();
                 command.CommandText = query;
-                await _context.Database.OpenConnectionAsync();
-                var exists = await command.ExecuteScalarAsync();
-                return exists != null && (bool)exists;
+                var result = await command.ExecuteScalarAsync();
+                return result != null && (bool)result;
             }
-            catch
+            finally
             {
-                return false;
+                if (!wasOpen)
+                {
+                    await connection.CloseAsync();
+                }
             }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, $"Ошибка при проверке существования колонки {columnName} в таблице {tableName}");
+            return false;
         }
     }
 

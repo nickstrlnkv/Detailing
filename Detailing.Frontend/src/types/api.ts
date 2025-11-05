@@ -171,6 +171,7 @@ export interface Order {
   paymentType?: string;
   acquiringFee?: number;
   overheadAmount?: number;
+  manualConsumablesCost?: number;
   status: OrderStatus;
   workers: OrderWorker[];
   services: OrderServiceDetail[];
