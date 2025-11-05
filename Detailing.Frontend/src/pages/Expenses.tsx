@@ -62,6 +62,8 @@ export default function Expenses() {
   const [filterType, setFilterType] = useState<string>('all');
   const [filterPaymentType, setFilterPaymentType] = useState<string>('all');
   const [filterEmployee, setFilterEmployee] = useState<string>('all');
+  const [showProfitTooltip, setShowProfitTooltip] = useState(false);
+  const [showSalaryTooltip, setShowSalaryTooltip] = useState(false);
   const queryClient = useQueryClient();
   const itemsPerPage = 10;
 
@@ -137,6 +139,29 @@ export default function Expenses() {
   };
 
   const totalBalance = balances.reduce((sum, b) => sum + b.amount, 0);
+  
+  // Расчет статистики на основе отфильтрованных транзакций
+  const totalRevenue = filteredTransactions
+    .filter(t => t.transactionType === 'Income')
+    .reduce((sum, t) => sum + t.amount, 0);
+  
+  // Расходы = только Expense (расходники и прочие расходы), БЕЗ зарплат
+  const totalExpenses = Math.abs(filteredTransactions
+    .filter(t => t.transactionType === 'Expense')
+    .reduce((sum, t) => sum + t.amount, 0));
+  
+  // Уже выплаченные зарплаты за период
+  const paidSalaries = Math.abs(filteredTransactions
+    .filter(t => t.transactionType === 'SalaryPayment')
+    .reduce((sum, t) => sum + t.amount, 0));
+  
+  // Потенциальные выплаты зарплат (накопленный баланс работников)
+  const pendingSalaries = users
+    .filter(u => u.role === 'Worker')
+    .reduce((sum, u) => sum + (u.balance || 0), 0);
+  
+  // Чистая прибыль = Выручка - Расходы - Выплаченные зарплаты - Потенциальные зарплаты
+  const netProfit = totalRevenue - totalExpenses - paidSalaries - pendingSalaries;
 
   return (
     <div className="space-y-6">
@@ -165,6 +190,212 @@ export default function Expenses() {
           <div className="p-4 bg-white bg-opacity-20 rounded-lg">
             <DollarSign className="h-8 w-8" />
           </div>
+        </div>
+      </div>
+
+      {/* Transactions Filter */}
+      <div className="card">
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Фильтр транзакций</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Дата от</label>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="input w-full"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Дата до</label>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="input w-full"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Statistics Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Total Revenue */}
+        <div className="card bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-l-4 border-green-500">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-green-700 dark:text-green-400">Общая выручка</p>
+              <p className="text-3xl font-bold text-green-900 dark:text-green-100 mt-1">
+                ₽{totalRevenue.toLocaleString()}
+              </p>
+              <p className="text-xs text-green-600 dark:text-green-400 mt-1">
+                {dateFrom || dateTo ? 'За выбранный период' : 'За всё время'}
+              </p>
+            </div>
+            <div className="p-3 bg-green-500 rounded-lg">
+              <DollarSign className="h-8 w-8 text-white" />
+            </div>
+          </div>
+        </div>
+
+        {/* Total Expenses */}
+        <div className="card bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/20 dark:to-red-800/20 border-l-4 border-red-500">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-red-700 dark:text-red-400">Расходы</p>
+              <p className="text-3xl font-bold text-red-900 dark:text-red-100 mt-1">
+                ₽{totalExpenses.toLocaleString()}
+              </p>
+              <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                Расходники и прочее
+              </p>
+            </div>
+            <div className="p-3 bg-red-500 rounded-lg">
+              <Wallet className="h-8 w-8 text-white" />
+            </div>
+          </div>
+        </div>
+
+        {/* Pending Salaries */}
+        <div 
+          className="card bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border-l-4 border-orange-500 relative cursor-help"
+          onMouseEnter={() => setShowSalaryTooltip(true)}
+          onMouseLeave={() => setShowSalaryTooltip(false)}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-orange-700 dark:text-orange-400">К выплате зарплат</p>
+              <p className="text-3xl font-bold text-orange-900 dark:text-orange-100 mt-1">
+                ₽{pendingSalaries.toLocaleString()}
+              </p>
+              <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+                Накоплено работниками
+              </p>
+            </div>
+            <div className="p-3 bg-orange-500 rounded-lg">
+              <Users className="h-8 w-8 text-white" />
+            </div>
+          </div>
+
+          {/* Tooltip */}
+          {showSalaryTooltip && (
+            <div className="absolute z-50 bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-80">
+              <div className="bg-gray-900 dark:bg-gray-700 text-white rounded-lg shadow-xl p-4">
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 rotate-45 w-3 h-3 bg-gray-900 dark:bg-gray-700"></div>
+                <h4 className="font-semibold text-sm mb-3 border-b border-gray-700 dark:border-gray-600 pb-2">
+                  Накопленные зарплаты работников
+                </h4>
+                <div className="space-y-2 text-sm max-h-64 overflow-y-auto">
+                  {users
+                    .filter(u => u.role === 'Worker' && (u.balance || 0) > 0)
+                    .sort((a, b) => (b.balance || 0) - (a.balance || 0))
+                    .map((user) => (
+                      <div key={user.id} className="flex justify-between items-center py-1">
+                        <span className="text-gray-300 truncate mr-2">
+                          {user.username}{user.name ? ` (${user.name})` : ''}
+                        </span>
+                        <span className="font-semibold text-orange-400 whitespace-nowrap">
+                          ₽{(user.balance || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    ))}
+                  {users.filter(u => u.role === 'Worker' && (u.balance || 0) > 0).length === 0 && (
+                    <div className="text-center text-gray-400 py-2">
+                      Нет накопленных зарплат
+                    </div>
+                  )}
+                  <div className="border-t border-gray-700 dark:border-gray-600 pt-2 mt-2">
+                    <div className="flex justify-between items-center font-bold">
+                      <span>Всего к выплате:</span>
+                      <span className="text-orange-400">
+                        ₽{pendingSalaries.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Net Profit */}
+        <div 
+          className={`card bg-gradient-to-br relative cursor-help ${
+            netProfit >= 0 
+              ? 'from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-l-4 border-blue-500'
+              : 'from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-l-4 border-purple-500'
+          }`}
+          onMouseEnter={() => setShowProfitTooltip(true)}
+          onMouseLeave={() => setShowProfitTooltip(false)}
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className={`text-sm font-medium ${
+                netProfit >= 0 
+                  ? 'text-blue-700 dark:text-blue-400'
+                  : 'text-purple-700 dark:text-purple-400'
+              }`}>
+                Чистая прибыль
+              </p>
+              <p className={`text-3xl font-bold mt-1 ${
+                netProfit >= 0 
+                  ? 'text-blue-900 dark:text-blue-100'
+                  : 'text-purple-900 dark:text-purple-100'
+              }`}>
+                {netProfit >= 0 ? '+' : ''}₽{netProfit.toLocaleString()}
+              </p>
+              <p className={`text-xs mt-1 ${
+                netProfit >= 0 
+                  ? 'text-blue-600 dark:text-blue-400'
+                  : 'text-purple-600 dark:text-purple-400'
+              }`}>
+                С учетом всех расходов и зарплат
+              </p>
+            </div>
+            <div className={`p-3 rounded-lg ${
+              netProfit >= 0 ? 'bg-blue-500' : 'bg-purple-500'
+            }`}>
+              <DollarSign className="h-8 w-8 text-white" />
+            </div>
+          </div>
+
+          {/* Tooltip */}
+          {showProfitTooltip && (
+            <div className="absolute z-50 bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-80">
+              <div className="bg-gray-900 dark:bg-gray-700 text-white rounded-lg shadow-xl p-4">
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 translate-y-1/2 rotate-45 w-3 h-3 bg-gray-900 dark:bg-gray-700"></div>
+                <h4 className="font-semibold text-sm mb-3 border-b border-gray-700 dark:border-gray-600 pb-2">
+                  Расчет чистой прибыли
+                </h4>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-300">Выручка:</span>
+                    <span className="font-semibold text-green-400">+₽{totalRevenue.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-300">Расходы:</span>
+                    <span className="font-semibold text-red-400">-₽{totalExpenses.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-300">Выплачено зарплат:</span>
+                    <span className="font-semibold text-red-400">-₽{paidSalaries.toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-gray-300">К выплате зарплат:</span>
+                    <span className="font-semibold text-orange-400">-₽{pendingSalaries.toLocaleString()}</span>
+                  </div>
+                  <div className="border-t border-gray-700 dark:border-gray-600 pt-2 mt-2">
+                    <div className="flex justify-between items-center font-bold">
+                      <span>Итого:</span>
+                      <span className={netProfit >= 0 ? 'text-blue-400' : 'text-purple-400'}>
+                        {netProfit >= 0 ? '+' : ''}₽{netProfit.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -224,31 +455,6 @@ export default function Expenses() {
             );
           })
         )}
-      </div>
-
-      {/* Transactions Filter */}
-      <div className="card">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Фильтр транзакций</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Дата от</label>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="input w-full"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Дата до</label>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="input w-full"
-            />
-          </div>
-        </div>
       </div>
 
       {/* Transactions History */}

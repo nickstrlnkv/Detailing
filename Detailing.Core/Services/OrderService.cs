@@ -461,7 +461,7 @@ public class OrderService : IOrderService
             balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
             // Создаем транзакцию дохода
-            var transaction = new BalanceTransaction
+            var incomeTransaction = new BalanceTransaction
             {
                 BalanceId = balance.Id,
                 PaymentType = dto.PaymentType,
@@ -471,7 +471,24 @@ public class OrderService : IOrderService
                 OrderId = orderId,
                 CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
             };
-            _context.BalanceTransactions.Add(transaction);
+            _context.BalanceTransactions.Add(incomeTransaction);
+
+            // Создаем транзакцию расхода на расходники (если есть расходы)
+            if (totalCost > 0)
+            {
+                var expenseTransaction = new BalanceTransaction
+                {
+                    BalanceId = balance.Id,
+                    PaymentType = dto.PaymentType,
+                    Amount = -totalCost, // Отрицательное значение для расхода
+                    TransactionType = "Expense",
+                    Description = $"Расходники для заказа #{orderId}" + 
+                                  (dto.ManualConsumablesCost.HasValue ? $" (вкл. доп. ₽{dto.ManualConsumablesCost.Value:F2})" : ""),
+                    OrderId = orderId,
+                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                };
+                _context.BalanceTransactions.Add(expenseTransaction);
+            }
         }
 
         // Сохраняем все изменения одной транзакцией (расходники, инвентарь, total_cost, status, profit, earned_amount, user balance, balance amount, transaction)
