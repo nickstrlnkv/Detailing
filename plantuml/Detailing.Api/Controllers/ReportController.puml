@@ -1,0 +1,10 @@
+@startuml
+class ReportController {
+    + ReportController(reportService:IReportService)
+    + <<async>> GetRevenueReport(startDate:DateTime, endDate:DateTime) : Task<ActionResult<RevenueReportDto>>
+    + <<async>> GetServiceStats(startDate:DateTime, endDate:DateTime) : Task<ActionResult<List<ServiceStatsDto>>>
+    + <<async>> GetWorkerStats(startDate:DateTime, endDate:DateTime) : Task<ActionResult<List<WorkerStatsDto>>>
+    + <<async>> GetTimeSeriesData(startDate:DateTime, endDate:DateTime) : Task<ActionResult<List<TimeSeriesDataPointDto>>>
+}
+ControllerBase <|-- ReportController
+@enduml

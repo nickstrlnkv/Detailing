@@ -1,0 +1,11 @@
+@startuml
+enum UnitType {
+    Piece= 1,
+    Milliliters= 2,
+    Liter= 3,
+    Gram= 4,
+    Kilogram= 5,
+    Meter= 6,
+    Set= 7,
+}
+@enduml

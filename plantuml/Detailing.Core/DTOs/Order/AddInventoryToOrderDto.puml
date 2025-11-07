@@ -1,0 +1,14 @@
+@startuml
+class AddInventoryToOrderDto {
+    + PaymentType : string <<get>> <<set>>
+    + ChangeStatusToDone : bool? <<get>> <<set>> = true
+    + ManualConsumablesCost : decimal? <<get>> <<set>>
+}
+class OrderInventoryUsageDto {
+    + InventoryItemId : int <<get>> <<set>>
+    + Quantity : decimal <<get>> <<set>>
+}
+class "List`1"<T> {
+}
+AddInventoryToOrderDto o-> "InventoryUsages<OrderInventoryUsageDto>" "List`1"
+@enduml

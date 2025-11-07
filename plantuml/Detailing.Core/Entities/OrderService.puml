@@ -1,0 +1,10 @@
+@startuml
+class OrderService <<partial>> {
+    + Id : int <<get>> <<set>>
+    + OrderId : int <<get>> <<set>>
+    + ServiceId : int <<get>> <<set>>
+    + CustomPrice : decimal <<get>> <<set>>
+}
+OrderService o-> "Order" Order
+OrderService o-> "Service" Service
+@enduml

@@ -1,0 +1,10 @@
+@startuml
+class MonthlyStat <<partial>> {
+    + TotalOrders : long? <<get>> <<set>>
+    + UniqueClients : long? <<get>> <<set>>
+    + TotalRevenue : decimal? <<get>> <<set>>
+    + TotalCost : decimal? <<get>> <<set>>
+    + TotalProfit : decimal? <<get>> <<set>>
+}
+MonthlyStat --> "Month" DateOnly
+@enduml

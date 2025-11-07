@@ -1,0 +1,12 @@
+@startuml
+class UserService {
+    + UserService(context:DetailingDatabaseContext)
+    + <<async>> GetAllAsync() : Task<IEnumerable<UserDto>>
+    + <<async>> GetByIdAsync(id:int) : Task<UserDto?>
+    + <<async>> CreateAsync(dto:CreateUserDto) : Task<UserDto>
+    + <<async>> UpdateAsync(id:int, dto:UpdateUserDto) : Task<UserDto?>
+    + <<async>> DeleteAsync(id:int) : Task<bool>
+    + <<async>> GetProfileStatsAsync(userId:int, dateFrom:DateTime?, dateTo:DateTime?) : Task<UserProfileStatsDto?>
+}
+IUserService <|-- UserService
+@enduml

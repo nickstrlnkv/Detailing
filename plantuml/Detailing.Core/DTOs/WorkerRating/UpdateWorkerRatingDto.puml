@@ -1,0 +1,6 @@
+@startuml
+class UpdateWorkerRatingDto {
+    + Rating : int <<get>> <<set>>
+    + Comment : string? <<get>> <<set>>
+}
+@enduml

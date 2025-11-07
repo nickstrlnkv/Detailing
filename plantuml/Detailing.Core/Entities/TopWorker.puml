@@ -1,0 +1,9 @@
+@startuml
+class TopWorker <<partial>> {
+    + UserId : int? <<get>> <<set>>
+    + Username : string? <<get>> <<set>>
+    + Role : string? <<get>> <<set>>
+    + OrdersCompleted : long? <<get>> <<set>>
+    + TotalEarned : decimal? <<get>> <<set>>
+}
+@enduml

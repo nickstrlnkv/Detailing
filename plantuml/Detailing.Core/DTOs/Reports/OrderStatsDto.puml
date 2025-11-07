@@ -1,0 +1,18 @@
+@startuml
+class OrderStatsDto {
+    + TotalOrders : int <<get>> <<set>>
+    + CreatedOrders : int <<get>> <<set>>
+    + InGarageOrders : int <<get>> <<set>>
+    + InProgressOrders : int <<get>> <<set>>
+    + DoneOrders : int <<get>> <<set>>
+    + TakenOrders : int <<get>> <<set>>
+    + AverageOrderValue : decimal <<get>> <<set>>
+}
+class OrderStatusCountDto {
+    + Count : int <<get>> <<set>>
+    + TotalValue : decimal <<get>> <<set>>
+}
+OrderStatsDto --> "FirstOrderDate" DateOnly
+OrderStatsDto --> "LastOrderDate" DateOnly
+OrderStatusCountDto --> "Status" OrderStatus
+@enduml

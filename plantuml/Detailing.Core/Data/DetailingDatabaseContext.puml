@@ -1,0 +1,26 @@
+@startuml
+class DetailingDatabaseContext <<partial>> {
+    + DetailingDatabaseContext()
+    + DetailingDatabaseContext(options:DbContextOptions<DetailingDatabaseContext>)
+}
+class "DbSet`1"<T> {
+}
+DbContext <|-- DetailingDatabaseContext
+DetailingDatabaseContext --> "Clients<Client>" "DbSet`1"
+DetailingDatabaseContext --> "ClientVehicles<ClientVehicle>" "DbSet`1"
+DetailingDatabaseContext --> "InventoryItems<InventoryItem>" "DbSet`1"
+DetailingDatabaseContext --> "MonthlyInventoryUsages<MonthlyInventoryUsage>" "DbSet`1"
+DetailingDatabaseContext --> "MonthlyStats<MonthlyStat>" "DbSet`1"
+DetailingDatabaseContext --> "Orders<Order>" "DbSet`1"
+DetailingDatabaseContext --> "Orderinventoryusages<OrderInventoryUsage>" "DbSet`1"
+DetailingDatabaseContext --> "Orderservices<OrderService>" "DbSet`1"
+DetailingDatabaseContext --> "Orderworkers<OrderWorker>" "DbSet`1"
+DetailingDatabaseContext --> "Services<Service>" "DbSet`1"
+DetailingDatabaseContext --> "TopServices<TopService>" "DbSet`1"
+DetailingDatabaseContext --> "TopWorkers<TopWorker>" "DbSet`1"
+DetailingDatabaseContext --> "Users<User>" "DbSet`1"
+DetailingDatabaseContext --> "Balances<Balance>" "DbSet`1"
+DetailingDatabaseContext --> "BalanceTransactions<BalanceTransaction>" "DbSet`1"
+DetailingDatabaseContext --> "WorkerRatings<WorkerRating>" "DbSet`1"
+DetailingDatabaseContext --> "Notifications<Notification>" "DbSet`1"
+@enduml

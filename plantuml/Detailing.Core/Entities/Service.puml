@@ -1,0 +1,11 @@
+@startuml
+class Service <<partial>> {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + BasePrice : decimal <<get>> <<set>>
+}
+class "ICollection`1"<T> {
+}
+Service --> "CreatedAt" DateTime
+Service o-> "Orderservices<OrderService>" "ICollection`1"
+@enduml

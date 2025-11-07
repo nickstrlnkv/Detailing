@@ -1,0 +1,11 @@
+@startuml
+class ServicesController {
+    + ServicesController(serviceService:IServiceService)
+    + GetAll() : IActionResult
+    + GetById(id:int) : IActionResult
+    + Create(dto:CreateServiceDto) : IActionResult
+    + Update(id:int, dto:UpdateServiceDto) : IActionResult
+    + Delete(id:int, dto:UpdateServiceDto) : IActionResult
+}
+ControllerBase <|-- ServicesController
+@enduml

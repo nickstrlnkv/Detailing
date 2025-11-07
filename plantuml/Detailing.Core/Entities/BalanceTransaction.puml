@@ -1,0 +1,16 @@
+@startuml
+class BalanceTransaction <<partial>> {
+    + Id : int <<get>> <<set>>
+    + BalanceId : int <<get>> <<set>>
+    + PaymentType : string <<get>> <<set>>
+    + Amount : decimal <<get>> <<set>>
+    + TransactionType : string <<get>> <<set>>
+    + Description : string? <<get>> <<set>>
+    + UserId : int? <<get>> <<set>>
+    + OrderId : int? <<get>> <<set>>
+}
+BalanceTransaction --> "CreatedAt" DateTime
+BalanceTransaction o-> "Balance" Balance
+BalanceTransaction --> "User" User
+BalanceTransaction --> "Order" Order
+@enduml

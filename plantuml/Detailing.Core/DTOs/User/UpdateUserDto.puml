@@ -1,0 +1,9 @@
+@startuml
+class UpdateUserDto {
+    + Username : string? <<get>> <<set>>
+    + Name : string? <<get>> <<set>>
+    + Password : string? <<get>> <<set>>
+    + CommissionPercent : decimal? <<get>> <<set>>
+}
+UpdateUserDto --> "Role" UserRole
+@enduml

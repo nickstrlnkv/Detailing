@@ -1,0 +1,8 @@
+@startuml
+enum UserRole {
+    Owner= 1,
+    Admin= 2,
+    Accountant= 3,
+    Worker= 4,
+}
+@enduml

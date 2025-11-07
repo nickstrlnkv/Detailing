@@ -1,0 +1,10 @@
+@startuml
+class OrderInventoryUsage <<partial>> {
+    + Id : int <<get>> <<set>>
+    + OrderId : int <<get>> <<set>>
+    + InventoryItemId : int <<get>> <<set>>
+    + QuantityUsed : decimal <<get>> <<set>>
+}
+OrderInventoryUsage o-> "InventoryItem" InventoryItem
+OrderInventoryUsage o-> "Order" Order
+@enduml

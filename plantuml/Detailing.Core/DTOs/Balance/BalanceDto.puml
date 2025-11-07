@@ -1,0 +1,9 @@
+@startuml
+class BalanceDto {
+    + Id : int <<get>> <<set>>
+    + PaymentType : string <<get>> <<set>>
+    + Amount : decimal <<get>> <<set>>
+    + AcquiringFeePercent : decimal <<get>> <<set>>
+}
+BalanceDto --> "UpdatedAt" DateTime
+@enduml

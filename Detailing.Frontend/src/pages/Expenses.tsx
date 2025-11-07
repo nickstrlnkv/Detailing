@@ -229,7 +229,7 @@ export default function Expenses() {
                 ₽{totalRevenue.toLocaleString()}
               </p>
               <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-                {dateFrom || dateTo ? 'За выбранный период' : 'За всё время'}
+                За выбранный период
               </p>
             </div>
             <div className="p-3 bg-green-500 rounded-lg">

@@ -1,0 +1,58 @@
+name: Deploy to Production
+
+on:
+  push:
+    branches:
+      - production
+
+jobs:
+  deploy:
+    name: Deploy to Server
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to server via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT }}
+          script: |
+            cd ~/detailing_web/Detailing
+            
+            # Сохраняем локальные изменения (если есть)
+            git stash
+            
+            # Получаем последние изменения
+            git fetch origin production
+            git reset --hard origin/production
+            
+            # Возвращаем локальные изменения (если нужны)
+            git stash pop || true
+            
+            # Останавливаем контейнеры
+            docker compose down
+            
+            # Пересобираем контейнеры
+            docker compose build --no-cache
+            
+            # Запускаем контейнеры
+            docker compose up -d
+            
+            # Показываем статус
+            docker compose ps
+            
+            echo "✅ Deployment completed successfully!"
+
+      - name: Notify deployment status
+        if: always()
+        run: |
+          if [ ${{ job.status }} == 'success' ]; then
+            echo "✅ Deployment to production succeeded!"
+          else
+            echo "❌ Deployment to production failed!"
+          fi

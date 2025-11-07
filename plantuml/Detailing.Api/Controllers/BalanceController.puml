@@ -1,0 +1,11 @@
+@startuml
+class BalanceController {
+    + BalanceController(balanceService:IBalanceService)
+    + <<async>> GetAllBalances() : Task<ActionResult<List<BalanceDto>>>
+    + <<async>> GetTransactions(from:DateTime?, to:DateTime?) : Task<ActionResult<List<BalanceTransactionDto>>>
+    + <<async>> PaySalary(paySalaryDto:PaySalaryDto) : Task<ActionResult<BalanceTransactionDto>>
+    + <<async>> UpdateBalance(id:int, amount:decimal) : Task<ActionResult<BalanceDto>>
+    + <<async>> UpdateAcquiringFee(id:int, feePercent:decimal) : Task<ActionResult<BalanceDto>>
+}
+ControllerBase <|-- BalanceController
+@enduml

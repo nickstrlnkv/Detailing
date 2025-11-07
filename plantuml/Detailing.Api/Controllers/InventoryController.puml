@@ -1,0 +1,12 @@
+@startuml
+class InventoryController {
+    + InventoryController(inventoryService:InventoryService)
+    + GetAll() : IActionResult
+    + GetById(id:int) : IActionResult
+    + Create(dto:CreateInventoryItemDto) : IActionResult
+    + Update(id:int, dto:UpdateInventoryItemDto) : IActionResult
+    + Delete(id:int) : IActionResult
+    + GetUnits() : IActionResult
+}
+ControllerBase <|-- InventoryController
+@enduml

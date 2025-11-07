@@ -1,0 +1,9 @@
+@startuml
+class CreateInventoryItemDto {
+    + Name : string <<get>> <<set>>
+    + Quantity : decimal <<get>> <<set>>
+    + CostPrice : decimal <<get>> <<set>>
+    + PaymentType : string? <<get>> <<set>>
+}
+CreateInventoryItemDto --> "Unit" UnitType
+@enduml

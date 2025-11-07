@@ -1,0 +1,10 @@
+@startuml
+class InventoryService {
+    + InventoryService(context:DetailingDatabaseContext)
+    + GetAll() : List<InventoryItemDto>
+    + GetById(id:int) : InventoryItemDto?
+    + Create(dto:CreateInventoryItemDto) : InventoryItemDto
+    + Update(id:int, dto:UpdateInventoryItemDto) : bool
+    + Delete(id:int) : bool
+}
+@enduml

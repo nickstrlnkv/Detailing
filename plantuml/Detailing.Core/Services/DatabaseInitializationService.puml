@@ -1,0 +1,6 @@
+@startuml
+class DatabaseInitializationService {
+    + DatabaseInitializationService(context:DetailingDatabaseContext, logger:ILogger<DatabaseInitializationService>, activationService:ActivationService)
+    + <<async>> InitializeAsync() : Task
+}
+@enduml

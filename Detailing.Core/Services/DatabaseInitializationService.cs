@@ -343,6 +343,26 @@ public class DatabaseInitializationService
                 _logger.LogInformation("✓ Таблица notifications создана");
             }
             
+            // Проверяем и добавляем колонку payment_type в таблицу orderworkers
+            var workerPaymentTypeExists = await CheckColumnExistsAsync("orderworkers", "payment_type");
+            if (!workerPaymentTypeExists)
+            {
+                _logger.LogInformation("Добавление колонки payment_type в таблицу orderworkers...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE orderworkers ADD COLUMN payment_type VARCHAR(20) DEFAULT 'Percent'");
+                _logger.LogInformation("✓ Колонка payment_type добавлена в orderworkers");
+            }
+            
+            // Проверяем и добавляем колонку fixed_amount в таблицу orderworkers
+            var workerFixedAmountExists = await CheckColumnExistsAsync("orderworkers", "fixed_amount");
+            if (!workerFixedAmountExists)
+            {
+                _logger.LogInformation("Добавление колонки fixed_amount в таблицу orderworkers...");
+                await _context.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE orderworkers ADD COLUMN fixed_amount NUMERIC(10,2)");
+                _logger.LogInformation("✓ Колонка fixed_amount добавлена в orderworkers");
+            }
+            
             _logger.LogInformation("✓ Все миграции применены успешно");
         }
         catch (Exception ex)

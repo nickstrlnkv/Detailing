@@ -134,6 +134,8 @@ export interface OrderWorker {
   name?: string;
   commissionPercent?: number;
   earnedAmount?: number;
+  paymentType?: string; // "Percent" или "Fixed"
+  fixedAmount?: number;
 }
 
 export interface OrderServiceDetail {

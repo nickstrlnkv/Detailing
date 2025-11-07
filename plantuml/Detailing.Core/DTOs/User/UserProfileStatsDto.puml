@@ -1,0 +1,23 @@
+@startuml
+class UserProfileStatsDto {
+    + UserId : int <<get>> <<set>>
+    + Username : string <<get>> <<set>>
+    + Role : string <<get>> <<set>>
+    + CommissionPercent : decimal? <<get>> <<set>>
+    + TotalOrders : int <<get>> <<set>>
+    + TotalEarned : decimal <<get>> <<set>>
+}
+class UserOrderDto {
+    + OrderId : int <<get>> <<set>>
+    + ClientName : string <<get>> <<set>>
+    + Status : string <<get>> <<set>>
+    + CarInfo : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+    + EarnedAmount : decimal <<get>> <<set>>
+}
+class "List`1"<T> {
+}
+UserProfileStatsDto o-> "Orders<UserOrderDto>" "List`1"
+UserOrderDto --> "OrderDate" DateTime
+UserOrderDto o-> "Services<string>" "List`1"
+@enduml

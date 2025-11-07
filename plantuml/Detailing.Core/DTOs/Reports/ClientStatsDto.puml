@@ -1,0 +1,12 @@
+@startuml
+class ClientStatsDto {
+    + TotalClients : int <<get>> <<set>>
+    + NewClientsThisMonth : int <<get>> <<set>>
+    + ActiveClients : int <<get>> <<set>>
+    + AverageOrdersPerClient : decimal <<get>> <<set>>
+    + AverageOrderValuePerClient : decimal <<get>> <<set>>
+    + TopCarManufacturer : string? <<get>> <<set>>
+    + TopCarModel : string? <<get>> <<set>>
+    + MostCommonCarColor : string? <<get>> <<set>>
+}
+@enduml

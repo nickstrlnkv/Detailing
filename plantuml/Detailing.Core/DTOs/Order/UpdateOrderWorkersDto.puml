@@ -1,0 +1,11 @@
+@startuml
+class UpdateOrderWorkersDto {
+}
+class OrderWorkerUpdateDto {
+    + UserId : int <<get>> <<set>>
+    + CommissionPercent : decimal <<get>> <<set>>
+}
+class "List`1"<T> {
+}
+UpdateOrderWorkersDto o-> "Workers<OrderWorkerUpdateDto>" "List`1"
+@enduml

@@ -66,6 +66,8 @@ export default function Orders() {
   const [editPaymentType, setEditPaymentType] = useState<string>('Cash');
   const [editSelectedWorkers, setEditSelectedWorkers] = useState<number[]>([]);
   const [editWorkerCommissions, setEditWorkerCommissions] = useState<{[userId: number]: number}>({});
+  const [editWorkerPaymentTypes, setEditWorkerPaymentTypes] = useState<{[userId: number]: string}>({});
+  const [editWorkerFixedAmounts, setEditWorkerFixedAmounts] = useState<{[userId: number]: number}>({});
   const [editServices, setEditServices] = useState<OrderServiceItem[]>([]);
   const [editManualConsumablesCost, setEditManualConsumablesCost] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -566,10 +568,20 @@ export default function Orders() {
                             setEditSelectedWorkers(order.workers?.map(w => w.userId) || []);
                             // Load existing worker commissions
                             const commissions: {[userId: number]: number} = {};
+                            const paymentTypes: {[userId: number]: string} = {};
+                            const fixedAmounts: {[userId: number]: number} = {};
                             order.workers?.forEach(w => {
-                              commissions[w.userId] = w.commissionPercent || 0;
+                              if (w.commissionPercent) {
+                                commissions[w.userId] = w.commissionPercent;
+                              }
+                              paymentTypes[w.userId] = w.paymentType || 'Percent';
+                              if (w.fixedAmount) {
+                                fixedAmounts[w.userId] = w.fixedAmount;
+                              }
                             });
                             setEditWorkerCommissions(commissions);
+                            setEditWorkerPaymentTypes(paymentTypes);
+                            setEditWorkerFixedAmounts(fixedAmounts);
                             setEditManualConsumablesCost('');
                             setIsEditModalOpen(true);
                           }}
@@ -1552,6 +1564,8 @@ export default function Orders() {
                     setEditPaymentType('Cash');
                     setEditSelectedWorkers([]);
                     setEditWorkerCommissions({});
+                    setEditWorkerPaymentTypes({});
+                    setEditWorkerFixedAmounts({});
                     setEditManualConsumablesCost('');
                   }}
                   className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
@@ -1819,26 +1833,73 @@ export default function Orders() {
                           )}
                         </div>
                         {editSelectedWorkers.includes(user.id) && (
-                          <div className="mt-2 ml-6">
-                            <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
-                              Процент комиссии:
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              max="100"
-                              step="0.1"
-                              value={editWorkerCommissions[user.id] || 0}
-                              onChange={(e) => {
-                                setEditWorkerCommissions(prev => ({
-                                  ...prev,
-                                  [user.id]: parseFloat(e.target.value) || 0
-                                }));
-                              }}
-                              className="input w-24 text-sm"
-                              placeholder="0"
-                            />
-                            <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">%</span>
+                          <div className="mt-2 ml-6 space-y-2">
+                            <div>
+                              <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Тип оплаты:
+                              </label>
+                              <select
+                                value={editWorkerPaymentTypes[user.id] || 'Percent'}
+                                onChange={(e) => {
+                                  setEditWorkerPaymentTypes(prev => ({
+                                    ...prev,
+                                    [user.id]: e.target.value
+                                  }));
+                                }}
+                                className="input w-full text-sm"
+                              >
+                                <option value="Percent">Процент от прибыли</option>
+                                <option value="Fixed">Фиксированная сумма</option>
+                              </select>
+                            </div>
+                            {(editWorkerPaymentTypes[user.id] || 'Percent') === 'Percent' ? (
+                              <div>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                  Процент комиссии:
+                                </label>
+                                <div className="flex items-center">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    max="100"
+                                    step="0.1"
+                                    value={editWorkerCommissions[user.id] || 0}
+                                    onChange={(e) => {
+                                      setEditWorkerCommissions(prev => ({
+                                        ...prev,
+                                        [user.id]: parseFloat(e.target.value) || 0
+                                      }));
+                                    }}
+                                    className="input w-24 text-sm"
+                                    placeholder="0"
+                                  />
+                                  <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">%</span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div>
+                                <label className="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                  Фиксированная сумма:
+                                </label>
+                                <div className="flex items-center">
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={editWorkerFixedAmounts[user.id] || 0}
+                                    onChange={(e) => {
+                                      setEditWorkerFixedAmounts(prev => ({
+                                        ...prev,
+                                        [user.id]: parseFloat(e.target.value) || 0
+                                      }));
+                                    }}
+                                    className="input w-32 text-sm"
+                                    placeholder="0"
+                                  />
+                                  <span className="ml-1 text-xs text-gray-500 dark:text-gray-400">₽</span>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
                       </label>
@@ -1968,6 +2029,8 @@ export default function Orders() {
                       setEditPaymentType('Cash');
                       setEditSelectedWorkers([]);
                       setEditWorkerCommissions({});
+                      setEditWorkerPaymentTypes({});
+                      setEditWorkerFixedAmounts({});
                       setEditManualConsumablesCost('');
                     }}
                     className="btn btn-secondary"
@@ -1994,10 +2057,12 @@ export default function Orders() {
                           }
                         }
 
-                        // Update workers with commission percentages
+                        // Update workers with commission percentages or fixed amounts
                         const workersData = editSelectedWorkers.map(userId => ({
                           userId,
-                          commissionPercent: editWorkerCommissions[userId] || 0
+                          commissionPercent: editWorkerCommissions[userId] || 0,
+                          paymentType: editWorkerPaymentTypes[userId] || 'Percent',
+                          fixedAmount: editWorkerFixedAmounts[userId] || undefined
                         }));
                         await apiService.updateOrderWorkers(orderToEdit.id, workersData);
 
@@ -2026,6 +2091,8 @@ export default function Orders() {
                         setEditPaymentType('Cash');
                         setEditSelectedWorkers([]);
                         setEditWorkerCommissions({});
+                        setEditWorkerPaymentTypes({});
+                        setEditWorkerFixedAmounts({});
                         setEditManualConsumablesCost('');
                         
                         alert('Заказ успешно обновлен!');

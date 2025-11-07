@@ -1,0 +1,10 @@
+@startuml
+class ReportService {
+    + ReportService(context:DetailingDatabaseContext)
+    + <<async>> GetRevenueReportAsync(startDate:DateTime, endDate:DateTime) : Task<RevenueReportDto>
+    + <<async>> GetServiceStatsAsync(startDate:DateTime, endDate:DateTime) : Task<List<ServiceStatsDto>>
+    + <<async>> GetWorkerStatsAsync(startDate:DateTime, endDate:DateTime) : Task<List<WorkerStatsDto>>
+    + <<async>> GetTimeSeriesDataAsync(startDate:DateTime, endDate:DateTime) : Task<List<TimeSeriesDataPointDto>>
+}
+IReportService <|-- ReportService
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+class ClientVehicle <<partial>> {
+    + Id : int <<get>> <<set>>
+    + ClientId : int <<get>> <<set>>
+    + CarManufacturer : string? <<get>> <<set>>
+    + CarModel : string? <<get>> <<set>>
+    + CarColor : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+    + IsPrimary : bool <<get>> <<set>>
+}
+class "ICollection`1"<T> {
+}
+ClientVehicle --> "CreatedAt" DateTime
+ClientVehicle o-> "Client" Client
+ClientVehicle o-> "Orders<Order>" "ICollection`1"
+@enduml

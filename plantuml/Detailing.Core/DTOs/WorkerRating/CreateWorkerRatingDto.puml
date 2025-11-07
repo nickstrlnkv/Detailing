@@ -1,0 +1,8 @@
+@startuml
+class CreateWorkerRatingDto {
+    + OrderId : int <<get>> <<set>>
+    + WorkerId : int <<get>> <<set>>
+    + Rating : int <<get>> <<set>>
+    + Comment : string? <<get>> <<set>>
+}
+@enduml

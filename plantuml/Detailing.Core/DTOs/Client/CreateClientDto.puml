@@ -1,0 +1,12 @@
+@startuml
+class CreateClientDto {
+    + Name : string <<get>> <<set>>
+    + PhoneNumber : string? <<get>> <<set>>
+    + CarManufacturer : string? <<get>> <<set>>
+    + CarModel : string? <<get>> <<set>>
+    + CarColor : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+}
+CreateClientDto --> "Source" ClientSource
+CreateClientDto --> "AdditionalVehicles<CreateClientVehicleDto>" "List`1"
+@enduml

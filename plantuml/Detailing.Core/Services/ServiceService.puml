@@ -1,0 +1,11 @@
+@startuml
+class ServiceService {
+    + ServiceService(context:DetailingDatabaseContext)
+    + GetAll() : IEnumerable<Service>
+    + GetById(id:int) : Service?
+    + Create(dto:CreateServiceDto) : Service
+    + Update(id:int, dto:UpdateServiceDto) : void
+    + Delete(id:int) : void
+}
+IServiceService <|-- ServiceService
+@enduml

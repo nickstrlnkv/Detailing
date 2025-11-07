@@ -1,0 +1,14 @@
+@startuml
+class ClientDto {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + PhoneNumber : string? <<get>> <<set>>
+    + CarManufacturer : string? <<get>> <<set>>
+    + CarModel : string? <<get>> <<set>>
+    + CarColor : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+}
+ClientDto --> "Source" ClientSource
+ClientDto --> "CreatedAt" DateTime
+ClientDto --> "Vehicles<ClientVehicleDto>" "List`1"
+@enduml

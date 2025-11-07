@@ -1,0 +1,6 @@
+@startuml
+class HealthController {
+    + Get() : IActionResult
+}
+ControllerBase <|-- HealthController
+@enduml

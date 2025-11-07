@@ -1,0 +1,13 @@
+@startuml
+class Notification {
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + OrderId : int? <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + IsRead : bool <<get>> <<set>> = false
+}
+Notification --> "CreatedAt" DateTime
+Notification o-> "User" User
+Notification --> "Order" Order
+@enduml

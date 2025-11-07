@@ -1,0 +1,28 @@
+@startuml
+class OrderDto {
+    + Id : int <<get>> <<set>>
+    + ClientId : int <<get>> <<set>>
+    + ClientName : string <<get>> <<set>>
+    + ClientPhone : string? <<get>> <<set>>
+    + CarManufacturer : string? <<get>> <<set>>
+    + CarModel : string? <<get>> <<set>>
+    + CarColor : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+    + TotalAmount : decimal <<get>> <<set>>
+    + TotalCost : decimal <<get>> <<set>>
+    + Profit : decimal <<get>> <<set>>
+    + WorkerSalary : decimal <<get>> <<set>>
+    + PaymentType : string? <<get>> <<set>>
+    + AcquiringFee : decimal? <<get>> <<set>>
+    + OverheadAmount : decimal? <<get>> <<set>>
+    + ManualConsumablesCost : decimal? <<get>> <<set>>
+}
+class "List`1"<T> {
+}
+OrderDto --> "Status" OrderStatus
+OrderDto --> "OrderDate" DateTime
+OrderDto --> "CompletedAt" DateTime
+OrderDto o-> "Workers<OrderWorkerDto>" "List`1"
+OrderDto o-> "Services<OrderServiceDetailDto>" "List`1"
+OrderDto o-> "InventoryUsages<OrderInventoryUsageDetailDto>" "List`1"
+@enduml

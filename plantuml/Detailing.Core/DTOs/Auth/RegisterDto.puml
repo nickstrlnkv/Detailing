@@ -1,0 +1,7 @@
+@startuml
+class RegisterDto {
+    + Username : string <<get>> <<set>>
+    + Password : string <<get>> <<set>>
+}
+RegisterDto o-> "Role" UserRole
+@enduml

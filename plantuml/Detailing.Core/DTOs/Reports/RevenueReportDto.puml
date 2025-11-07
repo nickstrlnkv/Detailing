@@ -1,0 +1,9 @@
+@startuml
+class RevenueReportDto {
+    + TotalRevenue : decimal <<get>> <<set>>
+    + TotalProfit : decimal <<get>> <<set>>
+    + TotalOrders : int <<get>> <<set>>
+}
+RevenueReportDto --> "StartDate" DateTime
+RevenueReportDto --> "EndDate" DateTime
+@enduml

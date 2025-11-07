@@ -1,0 +1,15 @@
+@startuml
+class BalanceTransactionDto {
+    + Id : int <<get>> <<set>>
+    + BalanceId : int <<get>> <<set>>
+    + PaymentType : string <<get>> <<set>>
+    + Amount : decimal <<get>> <<set>>
+    + TransactionType : string <<get>> <<set>>
+    + Description : string? <<get>> <<set>>
+    + UserId : int? <<get>> <<set>>
+    + Username : string? <<get>> <<set>>
+    + Name : string? <<get>> <<set>>
+    + OrderId : int? <<get>> <<set>>
+}
+BalanceTransactionDto --> "CreatedAt" DateTime
+@enduml

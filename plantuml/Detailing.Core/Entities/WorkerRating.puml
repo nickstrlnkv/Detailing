@@ -1,0 +1,12 @@
+@startuml
+class WorkerRating {
+    + Id : int <<get>> <<set>>
+    + OrderId : int <<get>> <<set>>
+    + WorkerId : int <<get>> <<set>>
+    + Rating : int <<get>> <<set>>
+    + Comment : string? <<get>> <<set>>
+}
+WorkerRating --> "CreatedAt" DateTime
+WorkerRating o-> "Order" Order
+WorkerRating o-> "Worker" User
+@enduml

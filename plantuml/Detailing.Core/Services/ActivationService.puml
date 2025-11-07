@@ -1,0 +1,8 @@
+@startuml
+class ActivationService {
+    + ActivationService(logger:ILogger<ActivationService>)
+    + IsActivated() : bool
+    + RequestActivation() : bool
+    + EnsureActivated() : void
+}
+@enduml

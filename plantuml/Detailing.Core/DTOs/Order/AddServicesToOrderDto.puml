@@ -1,0 +1,7 @@
+@startuml
+class AddServicesToOrderDto {
+}
+class "List`1"<T> {
+}
+AddServicesToOrderDto o-> "Services<OrderServiceDto>" "List`1"
+@enduml

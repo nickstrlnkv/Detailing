@@ -1,0 +1,13 @@
+@startuml
+class UserDto {
+    + Id : int <<get>> <<set>>
+    + Username : string <<get>> <<set>>
+    + Name : string? <<get>> <<set>>
+    + CommissionPercent : decimal? <<get>> <<set>>
+    + Balance : decimal? <<get>> <<set>>
+    + AverageRating : double? <<get>> <<set>>
+    + TotalRatings : int? <<get>> <<set>>
+}
+UserDto --> "Role" UserRole
+UserDto --> "CreatedAt" DateTime
+@enduml

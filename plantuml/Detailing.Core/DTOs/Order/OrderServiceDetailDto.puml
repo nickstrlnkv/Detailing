@@ -1,0 +1,8 @@
+@startuml
+class OrderServiceDetailDto {
+    + Id : int <<get>> <<set>>
+    + ServiceId : int <<get>> <<set>>
+    + ServiceName : string <<get>> <<set>>
+    + CustomPrice : decimal <<get>> <<set>>
+}
+@enduml

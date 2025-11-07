@@ -1,0 +1,15 @@
+@startuml
+class OrderService {
+    + OrderService(context:DetailingDatabaseContext, notificationService:INotificationService)
+    + <<async>> GetAllAsync() : Task<IEnumerable<OrderDto>>
+    + <<async>> GetByIdAsync(id:int) : Task<OrderDto?>
+    + <<async>> CreateAsync(dto:CreateOrderDto) : Task<OrderDto>
+    + <<async>> UpdateAsync(id:int, dto:UpdateOrderDto) : Task<bool>
+    + <<async>> UpdateWorkersAsync(orderId:int, dto:UpdateOrderWorkersDto) : Task<bool>
+    + <<async>> DeleteAsync(id:int) : Task<bool>
+    + <<async>> AddInventoryUsageAsync(orderId:int, dto:AddInventoryToOrderDto) : Task<bool>
+    + <<async>> AddServicesToOrderAsync(orderId:int, dto:AddServicesToOrderDto) : Task<bool>
+    + <<async>> RemoveServiceFromOrderAsync(orderId:int, orderServiceId:int) : Task<bool>
+}
+IOrderService <|-- OrderService
+@enduml

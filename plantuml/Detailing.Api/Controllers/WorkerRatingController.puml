@@ -1,0 +1,11 @@
+@startuml
+class WorkerRatingController {
+    + WorkerRatingController(ratingService:WorkerRatingService)
+    + <<async>> GetByWorkerId(workerId:int) : Task<IActionResult>
+    + <<async>> GetByOrderId(orderId:int) : Task<IActionResult>
+    + <<async>> GetAverageRating(workerId:int) : Task<IActionResult>
+    + <<async>> Create(dto:CreateWorkerRatingDto) : Task<IActionResult>
+    + <<async>> Update(id:int, dto:UpdateWorkerRatingDto) : Task<IActionResult>
+}
+ControllerBase <|-- WorkerRatingController
+@enduml

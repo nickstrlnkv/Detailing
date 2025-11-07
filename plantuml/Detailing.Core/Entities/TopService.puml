@@ -1,0 +1,8 @@
+@startuml
+class TopService <<partial>> {
+    + ServiceId : int? <<get>> <<set>>
+    + ServiceName : string? <<get>> <<set>>
+    + TimesUsed : long? <<get>> <<set>>
+    + TotalRevenue : decimal? <<get>> <<set>>
+}
+@enduml

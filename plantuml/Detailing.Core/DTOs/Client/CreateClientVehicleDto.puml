@@ -1,0 +1,9 @@
+@startuml
+class CreateClientVehicleDto {
+    + CarManufacturer : string? <<get>> <<set>>
+    + CarModel : string? <<get>> <<set>>
+    + CarColor : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+    + IsPrimary : bool <<get>> <<set>>
+}
+@enduml

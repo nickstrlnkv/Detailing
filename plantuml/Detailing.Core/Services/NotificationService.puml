@@ -1,0 +1,12 @@
+@startuml
+class NotificationService {
+    + NotificationService(context:DetailingDatabaseContext)
+    + <<async>> GetUserNotificationsAsync(userId:int) : Task<IEnumerable<NotificationDto>>
+    + <<async>> GetUnreadCountAsync(userId:int) : Task<int>
+    + <<async>> CreateAsync(dto:CreateNotificationDto) : Task<NotificationDto>
+    + <<async>> MarkAsReadAsync(notificationId:int) : Task<bool>
+    + <<async>> MarkMultipleAsReadAsync(notificationIds:List<int>) : Task<bool>
+    + <<async>> DeleteAsync(notificationId:int) : Task<bool>
+}
+INotificationService <|-- NotificationService
+@enduml

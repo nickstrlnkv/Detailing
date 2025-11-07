@@ -1,0 +1,7 @@
+@startuml
+class ServiceStatsDto {
+    + ServiceName : string <<get>> <<set>>
+    + OrdersCount : int <<get>> <<set>>
+    + TotalRevenue : decimal <<get>> <<set>>
+}
+@enduml

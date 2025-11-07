@@ -1,0 +1,7 @@
+@startuml
+class TimeSeriesDataPointDto {
+    + Revenue : decimal <<get>> <<set>>
+    + Profit : decimal <<get>> <<set>>
+}
+TimeSeriesDataPointDto --> "Date" DateTime
+@enduml

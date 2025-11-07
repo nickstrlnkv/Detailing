@@ -1,0 +1,148 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\Nikita\\source\\repos\\Detailing\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{93139BD8-6D96-4D2C-ACC2-C5C8EBB29FB5}|Detailing.Api\\Detailing.Api.csproj|c:\\users\\nikita\\source\\repos\\detailing\\detailing.api\\controllers\\clientcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{93139BD8-6D96-4D2C-ACC2-C5C8EBB29FB5}|Detailing.Api\\Detailing.Api.csproj|solutionrelative:detailing.api\\controllers\\clientcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|c:\\users\\nikita\\source\\repos\\detailing\\detailing.core\\interfaces\\iclientservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|solutionrelative:detailing.core\\interfaces\\iclientservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|c:\\users\\nikita\\source\\repos\\detailing\\detailing.core\\entities\\orderworker.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|solutionrelative:detailing.core\\entities\\orderworker.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|c:\\users\\nikita\\source\\repos\\detailing\\detailing.core\\entities\\inventoryitem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|solutionrelative:detailing.core\\entities\\inventoryitem.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|c:\\users\\nikita\\source\\repos\\detailing\\detailing.core\\entities\\order.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|solutionrelative:detailing.core\\entities\\order.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|c:\\users\\nikita\\source\\repos\\detailing\\detailing.core\\entities\\topservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{2FF040A0-80ED-4E39-9B8B-B022B09F9660}|Detailing.Core\\Detailing.Core.csproj|solutionrelative:detailing.core\\entities\\topservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 106,
+          "SelectedChildIndex": 2,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{3ae79031-e1bc-11d0-8f78-00a0c9110057}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{c9c0ae26-aa77-11d2-b3f0-0000f87570ee}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ClientController.cs",
+              "DocumentMoniker": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Api\\Controllers\\ClientController.cs",
+              "RelativeDocumentMoniker": "Detailing.Api\\Controllers\\ClientController.cs",
+              "ToolTip": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Api\\Controllers\\ClientController.cs",
+              "RelativeToolTip": "Detailing.Api\\Controllers\\ClientController.cs",
+              "ViewState": "AgIAABYAAAAAAAAAAAA0wBYAAAANAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-11-06T07:43:44.268Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "IClientService.cs",
+              "DocumentMoniker": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Interfaces\\IClientService.cs",
+              "RelativeDocumentMoniker": "Detailing.Core\\Interfaces\\IClientService.cs",
+              "ToolTip": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Interfaces\\IClientService.cs",
+              "RelativeToolTip": "Detailing.Core\\Interfaces\\IClientService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-11-06T07:43:39.255Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "OrderWorker.cs",
+              "DocumentMoniker": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\OrderWorker.cs",
+              "RelativeDocumentMoniker": "Detailing.Core\\Entities\\OrderWorker.cs",
+              "ToolTip": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\OrderWorker.cs",
+              "RelativeToolTip": "Detailing.Core\\Entities\\OrderWorker.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-11-06T07:43:18.392Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "InventoryItem.cs",
+              "DocumentMoniker": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\InventoryItem.cs",
+              "RelativeDocumentMoniker": "Detailing.Core\\Entities\\InventoryItem.cs",
+              "ToolTip": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\InventoryItem.cs",
+              "RelativeToolTip": "Detailing.Core\\Entities\\InventoryItem.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-11-06T07:41:50.168Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "Order.cs",
+              "DocumentMoniker": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\Order.cs",
+              "RelativeDocumentMoniker": "Detailing.Core\\Entities\\Order.cs",
+              "ToolTip": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\Order.cs",
+              "RelativeToolTip": "Detailing.Core\\Entities\\Order.cs",
+              "ViewState": "AgIAAB0AAAAAAAAAAAAkwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-11-06T07:41:20.209Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "TopService.cs",
+              "DocumentMoniker": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\TopService.cs",
+              "RelativeDocumentMoniker": "Detailing.Core\\Entities\\TopService.cs",
+              "ToolTip": "C:\\Users\\Nikita\\source\\repos\\Detailing\\Detailing.Core\\Entities\\TopService.cs",
+              "RelativeToolTip": "Detailing.Core\\Entities\\TopService.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-11-06T07:41:17.992Z",
+              "EditorCaption": ""
+            }
+          ]
+        },
+        {
+          "DockedWidth": 294,
+          "SelectedChildIndex": -1,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:1:0:{d212f56b-c48a-434c-a121-1c5d80b59b9f}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{aa2115a1-9712-457b-9047-dbb71ca2cdd2}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

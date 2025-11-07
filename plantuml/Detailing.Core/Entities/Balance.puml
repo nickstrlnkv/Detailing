@@ -1,0 +1,12 @@
+@startuml
+class Balance <<partial>> {
+    + Id : int <<get>> <<set>>
+    + PaymentType : string <<get>> <<set>>
+    + Amount : decimal <<get>> <<set>>
+    + AcquiringFeePercent : decimal <<get>> <<set>>
+}
+class "ICollection`1"<T> {
+}
+Balance --> "UpdatedAt" DateTime
+Balance o-> "BalanceTransactions<BalanceTransaction>" "ICollection`1"
+@enduml

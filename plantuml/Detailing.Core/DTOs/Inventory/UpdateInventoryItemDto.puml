@@ -1,0 +1,9 @@
+@startuml
+class UpdateInventoryItemDto {
+    + Name : string <<get>> <<set>>
+    + Quantity : decimal <<get>> <<set>>
+    + CostPrice : decimal <<get>> <<set>>
+    + PaymentType : string? <<get>> <<set>>
+}
+UpdateInventoryItemDto --> "Unit" UnitType
+@enduml

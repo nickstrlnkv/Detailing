@@ -1,0 +1,11 @@
+@startuml
+class WorkerRatingDto {
+    + Id : int <<get>> <<set>>
+    + OrderId : int <<get>> <<set>>
+    + WorkerId : int <<get>> <<set>>
+    + WorkerUsername : string <<get>> <<set>>
+    + Rating : int <<get>> <<set>>
+    + Comment : string? <<get>> <<set>>
+}
+WorkerRatingDto --> "CreatedAt" DateTime
+@enduml

@@ -1,0 +1,16 @@
+@startuml
+class User <<partial>> {
+    + Id : int <<get>> <<set>>
+    + Username : string <<get>> <<set>>
+    + Name : string? <<get>> <<set>>
+    + PasswordHash : string <<get>> <<set>>
+    + CommissionPercent : decimal? <<get>> <<set>>
+    + Balance : decimal? <<get>> <<set>>
+}
+class "ICollection`1"<T> {
+}
+User o-> "Role" UserRole
+User --> "CreatedAt" DateTime
+User o-> "Orderworkers<OrderWorker>" "ICollection`1"
+User o-> "BalanceTransactions<BalanceTransaction>" "ICollection`1"
+@enduml

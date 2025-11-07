@@ -1,0 +1,15 @@
+@startuml
+class ClientService {
+    + ClientService(context:DetailingDatabaseContext)
+    + <<async>> GetAllAsync(search:string?) : Task<IEnumerable<ClientDto>>
+    + <<async>> GetByIdAsync(id:int) : Task<ClientDto?>
+    + <<async>> CreateAsync(dto:CreateClientDto) : Task<ClientDto>
+    + <<async>> UpdateAsync(id:int, dto:UpdateClientDto) : Task<ClientDto?>
+    + <<async>> DeleteAsync(id:int) : Task<bool>
+    + <<async>> AddVehicleAsync(clientId:int, dto:CreateClientVehicleDto) : Task<ClientVehicleDto>
+    + <<async>> UpdateVehicleAsync(vehicleId:int, dto:CreateClientVehicleDto) : Task<ClientVehicleDto?>
+    + <<async>> DeleteVehicleAsync(vehicleId:int) : Task<bool>
+    + <<async>> GetClientVehiclesAsync(clientId:int) : Task<IEnumerable<ClientVehicleDto>>
+}
+IClientService <|-- ClientService
+@enduml

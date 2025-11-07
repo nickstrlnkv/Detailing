@@ -1,0 +1,7 @@
+@startuml
+class UpdateOrderDto {
+}
+UpdateOrderDto --> "Status" OrderStatus
+UpdateOrderDto --> "ServiceIds<int>" "List`1"
+UpdateOrderDto --> "WorkerIds<int>" "List`1"
+@enduml

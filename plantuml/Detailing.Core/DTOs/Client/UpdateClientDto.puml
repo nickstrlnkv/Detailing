@@ -1,0 +1,11 @@
+@startuml
+class UpdateClientDto {
+    + Name : string <<get>> <<set>>
+    + PhoneNumber : string? <<get>> <<set>>
+    + CarManufacturer : string? <<get>> <<set>>
+    + CarModel : string? <<get>> <<set>>
+    + CarColor : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+}
+UpdateClientDto --> "Source" ClientSource
+@enduml

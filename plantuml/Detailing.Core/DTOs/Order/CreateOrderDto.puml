@@ -1,0 +1,15 @@
+@startuml
+class CreateOrderDto {
+    + ClientId : int <<get>> <<set>>
+    + VehicleId : int? <<get>> <<set>>
+    + OverheadAmount : decimal? <<get>> <<set>>
+}
+class OrderServiceDto {
+    + ServiceId : int <<get>> <<set>>
+    + CustomPrice : decimal? <<get>> <<set>>
+}
+class "List`1"<T> {
+}
+CreateOrderDto o-> "Services<OrderServiceDto>" "List`1"
+CreateOrderDto --> "WorkerIds<int>" "List`1"
+@enduml

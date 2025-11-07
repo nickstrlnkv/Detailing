@@ -1,0 +1,10 @@
+@startuml
+class WorkerRatingService {
+    + WorkerRatingService(context:DetailingDatabaseContext)
+    + <<async>> GetRatingsByWorkerIdAsync(workerId:int) : Task<List<WorkerRatingDto>>
+    + <<async>> GetRatingsByOrderIdAsync(orderId:int) : Task<List<WorkerRatingDto>>
+    + <<async>> CreateRatingAsync(dto:CreateWorkerRatingDto) : Task<WorkerRatingDto>
+    + <<async>> GetAverageRatingAsync(workerId:int) : Task<double>
+    + <<async>> UpdateRatingAsync(ratingId:int, dto:UpdateWorkerRatingDto) : Task<WorkerRatingDto>
+}
+@enduml

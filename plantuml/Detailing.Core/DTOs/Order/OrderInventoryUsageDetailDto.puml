@@ -1,0 +1,10 @@
+@startuml
+class OrderInventoryUsageDetailDto {
+    + Id : int <<get>> <<set>>
+    + InventoryItemId : int <<get>> <<set>>
+    + InventoryItemName : string <<get>> <<set>>
+    + QuantityUsed : decimal <<get>> <<set>>
+    + Unit : string <<get>> <<set>>
+    + CostPrice : decimal <<get>> <<set>>
+}
+@enduml

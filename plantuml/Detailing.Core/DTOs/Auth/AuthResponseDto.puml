@@ -1,0 +1,8 @@
+@startuml
+class AuthResponseDto {
+    + Token : string <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + Username : string <<get>> <<set>>
+    + Role : string <<get>> <<set>>
+}
+@enduml

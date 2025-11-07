@@ -1,0 +1,10 @@
+@startuml
+class InventoryUsageDto {
+    + InventoryItemId : int <<get>> <<set>>
+    + InventoryItemName : string <<get>> <<set>>
+    + TotalUsed : decimal <<get>> <<set>>
+    + CostPrice : decimal <<get>> <<set>>
+    + TotalCost : decimal <<get>>
+}
+InventoryUsageDto --> "Month" DateOnly
+@enduml

@@ -1,0 +1,15 @@
+@startuml
+class ClientController {
+    + ClientController(clientService:IClientService)
+    + <<async>> GetAll(search:string?) : Task<IActionResult>
+    + <<async>> GetById(id:int) : Task<IActionResult>
+    + <<async>> Create(dto:CreateClientDto) : Task<IActionResult>
+    + <<async>> Update(id:int, dto:UpdateClientDto) : Task<IActionResult>
+    + <<async>> Delete(id:int) : Task<IActionResult>
+    + <<async>> GetClientVehicles(clientId:int) : Task<IActionResult>
+    + <<async>> AddVehicle(clientId:int, dto:CreateClientVehicleDto) : Task<IActionResult>
+    + <<async>> UpdateVehicle(vehicleId:int, dto:CreateClientVehicleDto) : Task<IActionResult>
+    + <<async>> DeleteVehicle(vehicleId:int) : Task<IActionResult>
+}
+ControllerBase <|-- ClientController
+@enduml

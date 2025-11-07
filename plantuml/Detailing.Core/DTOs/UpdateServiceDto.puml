@@ -1,0 +1,6 @@
+@startuml
+class UpdateServiceDto {
+    + Name : string <<get>> <<set>>
+    + BasePrice : decimal <<get>> <<set>>
+}
+@enduml

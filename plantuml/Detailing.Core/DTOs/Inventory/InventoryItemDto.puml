@@ -1,0 +1,11 @@
+@startuml
+class InventoryItemDto {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Quantity : decimal <<get>> <<set>>
+    + CostPrice : decimal <<get>> <<set>>
+    + PaymentType : string? <<get>> <<set>>
+}
+InventoryItemDto --> "Unit" UnitType
+InventoryItemDto --> "CreatedAt" DateTime
+@enduml

@@ -1,0 +1,12 @@
+@startuml
+class UserController {
+    + UserController(userService:IUserService)
+    + <<async>> GetAll() : Task<IActionResult>
+    + <<async>> GetById(id:int) : Task<IActionResult>
+    + <<async>> Create(dto:CreateUserDto) : Task<IActionResult>
+    + <<async>> Update(id:int, dto:UpdateUserDto) : Task<IActionResult>
+    + <<async>> Delete(id:int) : Task<IActionResult>
+    + <<async>> GetProfileStats(id:int, dateFrom:DateTime?, dateTo:DateTime?) : Task<IActionResult>
+}
+ControllerBase <|-- UserController
+@enduml

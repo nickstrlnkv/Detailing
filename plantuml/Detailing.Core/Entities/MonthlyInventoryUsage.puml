@@ -1,0 +1,8 @@
+@startuml
+class MonthlyInventoryUsage <<partial>> {
+    + InventoryItemId : int? <<get>> <<set>>
+    + InventoryItemName : string? <<get>> <<set>>
+    + TotalUsed : decimal? <<get>> <<set>>
+}
+MonthlyInventoryUsage --> "Month" DateOnly
+@enduml

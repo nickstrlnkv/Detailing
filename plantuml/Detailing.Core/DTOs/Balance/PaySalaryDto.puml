@@ -1,0 +1,8 @@
+@startuml
+class PaySalaryDto {
+    + UserId : int <<get>> <<set>>
+    + Amount : decimal <<get>> <<set>>
+    + Description : string? <<get>> <<set>>
+}
+PaySalaryDto --> "PaymentType" PaymentType
+@enduml

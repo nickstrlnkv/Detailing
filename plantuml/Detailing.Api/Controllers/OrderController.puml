@@ -1,0 +1,15 @@
+@startuml
+class OrderController {
+    + OrderController(service:IOrderService)
+    + <<async>> GetAll() : Task<IActionResult>
+    + <<async>> GetById(id:int) : Task<IActionResult>
+    + <<async>> Create(dto:CreateOrderDto) : Task<IActionResult>
+    + <<async>> Update(id:int, dto:UpdateOrderDto) : Task<IActionResult>
+    + <<async>> Delete(id:int) : Task<IActionResult>
+    + <<async>> AddInventoryUsage(id:int, dto:AddInventoryToOrderDto) : Task<IActionResult>
+    + <<async>> UpdateWorkers(id:int, dto:UpdateOrderWorkersDto) : Task<IActionResult>
+    + <<async>> AddServices(id:int, dto:AddServicesToOrderDto) : Task<IActionResult>
+    + <<async>> RemoveService(orderId:int, orderServiceId:int) : Task<IActionResult>
+}
+ControllerBase <|-- OrderController
+@enduml

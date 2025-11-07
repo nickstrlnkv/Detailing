@@ -1,0 +1,11 @@
+@startuml
+class OrderWorker <<partial>> {
+    + Id : int <<get>> <<set>>
+    + OrderId : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + CommissionPercent : decimal? <<get>> <<set>>
+    + EarnedAmount : decimal? <<get>> <<set>>
+}
+OrderWorker o-> "Order" Order
+OrderWorker o-> "User" User
+@enduml

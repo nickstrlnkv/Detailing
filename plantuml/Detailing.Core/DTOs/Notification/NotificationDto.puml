@@ -1,0 +1,22 @@
+@startuml
+class NotificationDto {
+    + Id : int <<get>> <<set>>
+    + UserId : int <<get>> <<set>>
+    + OrderId : int? <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+    + IsRead : bool <<get>> <<set>>
+}
+class CreateNotificationDto {
+    + UserId : int <<get>> <<set>>
+    + OrderId : int? <<get>> <<set>>
+    + Title : string <<get>> <<set>>
+    + Message : string <<get>> <<set>>
+}
+class MarkAsReadDto {
+}
+class "List`1"<T> {
+}
+NotificationDto --> "CreatedAt" DateTime
+MarkAsReadDto o-> "NotificationIds<int>" "List`1"
+@enduml

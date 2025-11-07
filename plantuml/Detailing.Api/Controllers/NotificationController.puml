@@ -1,0 +1,12 @@
+@startuml
+class NotificationController {
+    + NotificationController(notificationService:INotificationService)
+    + <<async>> GetUserNotifications(userId:int) : Task<IActionResult>
+    + <<async>> GetUnreadCount(userId:int) : Task<IActionResult>
+    + <<async>> Create(dto:CreateNotificationDto) : Task<IActionResult>
+    + <<async>> MarkAsRead(id:int) : Task<IActionResult>
+    + <<async>> MarkMultipleAsRead(dto:MarkAsReadDto) : Task<IActionResult>
+    + <<async>> Delete(id:int) : Task<IActionResult>
+}
+ControllerBase <|-- NotificationController
+@enduml

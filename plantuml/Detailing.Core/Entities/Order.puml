@@ -1,0 +1,25 @@
+@startuml
+class Order <<partial>> {
+    + Id : int <<get>> <<set>>
+    + ClientId : int <<get>> <<set>>
+    + VehicleId : int? <<get>> <<set>>
+    + TotalAmount : decimal? <<get>> <<set>>
+    + TotalCost : decimal? <<get>> <<set>>
+    + Profit : decimal? <<get>> <<set>>
+    + PaymentType : string? <<get>> <<set>>
+    + AcquiringFee : decimal? <<get>> <<set>>
+    + OverheadAmount : decimal? <<get>> <<set>>
+    + ManualConsumablesCost : decimal? <<get>> <<set>>
+}
+class "ICollection`1"<T> {
+}
+Order --> "OrderDate" DateTime
+Order o-> "Client" Client
+Order --> "Vehicle" ClientVehicle
+Order o-> "Status" OrderStatus
+Order --> "CompletedAt" DateTime
+Order o-> "Orderinventoryusages<OrderInventoryUsage>" "ICollection`1"
+Order o-> "Orderservices<OrderService>" "ICollection`1"
+Order o-> "Orderworkers<OrderWorker>" "ICollection`1"
+Order o-> "BalanceTransactions<BalanceTransaction>" "ICollection`1"
+@enduml

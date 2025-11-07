@@ -1,0 +1,7 @@
+@startuml
+class ServiceDto {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + BasePrice : decimal <<get>> <<set>>
+}
+@enduml

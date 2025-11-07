@@ -1,0 +1,14 @@
+@startuml
+class InventoryItem <<partial>> {
+    + Id : int <<get>> <<set>>
+    + Name : string <<get>> <<set>>
+    + Quantity : decimal? <<get>> <<set>>
+    + CostPrice : decimal <<get>> <<set>>
+    + PaymentType : string? <<get>> <<set>>
+}
+class "ICollection`1"<T> {
+}
+InventoryItem --> "Unit" UnitType
+InventoryItem --> "CreatedAt" DateTime
+InventoryItem o-> "Orderinventoryusages<OrderInventoryUsage>" "ICollection`1"
+@enduml

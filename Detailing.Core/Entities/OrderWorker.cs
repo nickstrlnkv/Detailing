@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Detailing.Core.Entities;
 
@@ -14,6 +14,12 @@ public partial class OrderWorker
     public decimal? CommissionPercent { get; set; }
 
     public decimal? EarnedAmount { get; set; }
+
+    [Column("payment_type")]
+    public string? PaymentType { get; set; } // "Percent" или "Fixed"
+
+    [Column("fixed_amount")]
+    public decimal? FixedAmount { get; set; }
 
     public virtual Order Order { get; set; } = null!;
 

@@ -1,0 +1,9 @@
+@startuml
+class AuthController {
+    + AuthController(context:DetailingDatabaseContext, config:IConfiguration)
+    + Register(dto:RegisterDto) : IActionResult
+    + Login(dto:LoginDto) : IActionResult
+    + GenerateJwtToken(user:User) : string
+}
+ControllerBase <|-- AuthController
+@enduml

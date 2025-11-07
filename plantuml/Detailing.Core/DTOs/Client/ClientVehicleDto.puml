@@ -1,0 +1,12 @@
+@startuml
+class ClientVehicleDto {
+    + Id : int <<get>> <<set>>
+    + ClientId : int <<get>> <<set>>
+    + CarManufacturer : string? <<get>> <<set>>
+    + CarModel : string? <<get>> <<set>>
+    + CarColor : string? <<get>> <<set>>
+    + VehicleRegistrationPlate : string? <<get>> <<set>>
+    + IsPrimary : bool <<get>> <<set>>
+}
+ClientVehicleDto --> "CreatedAt" DateTime
+@enduml

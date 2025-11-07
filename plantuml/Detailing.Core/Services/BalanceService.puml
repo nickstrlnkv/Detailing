@@ -1,0 +1,11 @@
+@startuml
+class BalanceService {
+    + BalanceService(context:DetailingDatabaseContext)
+    + <<async>> GetAllBalancesAsync() : Task<List<BalanceDto>>
+    + <<async>> GetTransactionsAsync(from:DateTime?, to:DateTime?) : Task<List<BalanceTransactionDto>>
+    + <<async>> PaySalaryAsync(paySalaryDto:PaySalaryDto) : Task<BalanceTransactionDto>
+    + <<async>> UpdateBalanceAsync(balanceId:int, amount:decimal) : Task<BalanceDto>
+    + <<async>> UpdateAcquiringFeeAsync(balanceId:int, feePercent:decimal) : Task<BalanceDto>
+}
+IBalanceService <|-- BalanceService
+@enduml

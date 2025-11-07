@@ -124,7 +124,9 @@ public class OrderService : IOrderService
                 Username = ow.User.Username,
                 Name = ow.User.Name,
                 CommissionPercent = ow.CommissionPercent,
-                EarnedAmount = ow.EarnedAmount
+                EarnedAmount = ow.EarnedAmount,
+                PaymentType = ow.PaymentType,
+                FixedAmount = ow.FixedAmount
             }).ToList(),
             Services = order.Orderservices.Select(os => new OrderServiceDetailDto
             {
@@ -281,20 +283,26 @@ public class OrderService : IOrderService
         var order = await _context.Orders.FindAsync(orderId);
         if (order == null) return false;
 
-        // Удаляем существующих работников и возвращаем их заработок
+        // Проверяем, был ли заказ завершен (баланс начисляется только для завершенных заказов)
+        bool isOrderCompleted = order.Status == OrderStatus.Done;
+
+        // Удаляем существующих работников и возвращаем их заработок (только если заказ завершен)
         var existingWorkers = await _context.Set<OrderWorker>()
             .Where(ow => ow.OrderId == orderId)
             .ToListAsync();
         
-        // Возвращаем заработок работникам обратно
-        foreach (var existingWorker in existingWorkers)
+        // Возвращаем заработок работникам обратно (только если заказ завершен)
+        if (isOrderCompleted)
         {
-            if (existingWorker.EarnedAmount.HasValue && existingWorker.EarnedAmount > 0)
+            foreach (var existingWorker in existingWorkers)
             {
-                var user = await _context.Users.FindAsync(existingWorker.UserId);
-                if (user != null)
+                if (existingWorker.EarnedAmount.HasValue && existingWorker.EarnedAmount > 0)
                 {
-                    user.Balance = (user.Balance ?? 0) - existingWorker.EarnedAmount.Value;
+                    var user = await _context.Users.FindAsync(existingWorker.UserId);
+                    if (user != null)
+                    {
+                        user.Balance = (user.Balance ?? 0) - existingWorker.EarnedAmount.Value;
+                    }
                 }
             }
         }
@@ -313,16 +321,30 @@ public class OrderService : IOrderService
             {
                 OrderId = orderId,
                 UserId = workerDto.UserId,
-                CommissionPercent = workerDto.CommissionPercent
+                CommissionPercent = workerDto.CommissionPercent,
+                PaymentType = workerDto.PaymentType ?? "Percent",
+                FixedAmount = workerDto.FixedAmount
             };
             
-            // Рассчитываем заработок работника
-            if (workerDto.CommissionPercent > 0)
+            // Рассчитываем заработок работника в зависимости от типа оплаты
+            var paymentType = workerDto.PaymentType ?? "Percent";
+            
+            if (paymentType == "Fixed" && workerDto.FixedAmount.HasValue && workerDto.FixedAmount > 0)
             {
-                orderWorker.EarnedAmount = grossProfit * (workerDto.CommissionPercent / 100);
+                // Фиксированная сумма
+                orderWorker.EarnedAmount = workerDto.FixedAmount.Value;
                 totalCommissions += orderWorker.EarnedAmount.Value;
-                
-                // Добавляем заработок к балансу работника
+            }
+            else if (workerDto.CommissionPercent.HasValue && workerDto.CommissionPercent > 0)
+            {
+                // Процент от валовой прибыли
+                orderWorker.EarnedAmount = grossProfit * (workerDto.CommissionPercent.Value / 100);
+                totalCommissions += orderWorker.EarnedAmount.Value;
+            }
+            
+            // Добавляем заработок к балансу работника (только если заказ завершен)
+            if (isOrderCompleted && orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
+            {
                 var user = await _context.Users.FindAsync(workerDto.UserId);
                 if (user != null)
                 {
@@ -422,29 +444,34 @@ public class OrderService : IOrderService
         decimal totalCommissions = 0;
         foreach (var orderWorker in orderWorkers)
         {
-            if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
+            // Сохраняем старую зарплату для корректировки баланса
+            var oldEarnedAmount = orderWorker.EarnedAmount ?? 0;
+            
+            // Определяем тип оплаты (по умолчанию процент)
+            var paymentType = orderWorker.PaymentType ?? "Percent";
+            
+            if (paymentType == "Fixed" && orderWorker.FixedAmount.HasValue && orderWorker.FixedAmount > 0)
             {
-                // Сохраняем старую зарплату для корректировки баланса
-                var oldEarnedAmount = orderWorker.EarnedAmount ?? 0;
-                
-                // Рассчитываем новую заработок работника как процент от валовой прибыли
+                // Фиксированная сумма
+                orderWorker.EarnedAmount = orderWorker.FixedAmount.Value;
+                totalCommissions += orderWorker.EarnedAmount.Value;
+            }
+            else if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
+            {
+                // Процент от валовой прибыли
                 orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
                 totalCommissions += orderWorker.EarnedAmount.Value;
+            }
 
-                // Обновляем баланс работника: вычитаем старую зарплату и добавляем новую
+            // Обновляем баланс работника ТОЛЬКО если заказ завершается впервые
+            // Если заказ уже был завершен или не завершается сейчас, баланс не трогаем
+            // (баланс будет обновлен через UpdateWorkersAsync при изменении работников)
+            if (!wasAlreadyDone && (dto.ChangeStatusToDone ?? true) && orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
+            {
                 var user = await _context.Users.FindAsync(orderWorker.UserId);
                 if (user != null)
                 {
-                    // Если заказ уже был оплачен, корректируем баланс (убираем старую, добавляем новую)
-                    // Если заказ оплачивается впервые, просто добавляем
-                    if (wasAlreadyDone)
-                    {
-                        user.Balance = (user.Balance ?? 0) - oldEarnedAmount + orderWorker.EarnedAmount.Value;
-                    }
-                    else
-                    {
-                        user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
-                    }
+                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
                 }
             }
         }
