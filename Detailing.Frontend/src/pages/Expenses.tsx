@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DollarSign, CreditCard, Wallet, Building, Users, X, Edit2 } from 'lucide-react';
+import { DollarSign, CreditCard, Wallet, Building, Users, X, Edit2, Calculator, RotateCcw } from 'lucide-react';
 import { apiService } from '../services/api';
-import type { Balance, BalanceTransaction, User, PaySalaryRequest, PaymentType } from '../types/api';
+import type { Balance, BalanceTransaction, User, PaySalaryRequest, PaymentType, CalculateMonthRequest, CalculateMonthResult } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 
@@ -55,6 +55,8 @@ const paymentTypeIconBg: Record<string, string> = {
 export default function Expenses() {
   const [isPaySalaryModalOpen, setIsPaySalaryModalOpen] = useState(false);
   const [isEditFeeModalOpen, setIsEditFeeModalOpen] = useState(false);
+  const [isCalculateMonthModalOpen, setIsCalculateMonthModalOpen] = useState(false);
+  const [calculateMonthResult, setCalculateMonthResult] = useState<CalculateMonthResult | null>(null);
   const [selectedBalance, setSelectedBalance] = useState<Balance | null>(null);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -122,6 +124,30 @@ export default function Expenses() {
     },
   });
 
+  const calculateMonthMutation = useMutation({
+    mutationFn: (data: CalculateMonthRequest) => apiService.calculateMonth(data),
+    onSuccess: (result: CalculateMonthResult) => {
+      queryClient.invalidateQueries({ queryKey: ['balances'] });
+      queryClient.invalidateQueries({ queryKey: ['balanceTransactions'] });
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      setCalculateMonthResult(result);
+    },
+    onError: (error: any) => {
+      alert(error.response?.data?.message || 'Ошибка при расчете месяца');
+    },
+  });
+
+  const resetBalancesMutation = useMutation({
+    mutationFn: () => apiService.resetAllBalances(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['balances'] });
+      alert('Все балансы обнулены');
+    },
+    onError: (error: any) => {
+      alert(error.response?.data?.message || 'Ошибка при обнулении балансов');
+    },
+  });
+
   const handlePaySalary = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -171,13 +197,22 @@ export default function Expenses() {
           <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Расходы и баланс</h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">Управление финансами детейлинга</p>
         </div>
-        <button
-          onClick={() => setIsPaySalaryModalOpen(true)}
-          className="btn btn-primary mt-4 sm:mt-0"
-        >
-          <Users className="h-5 w-5 mr-2" />
-          Выплатить зарплату
-        </button>
+        <div className="flex gap-2 mt-4 sm:mt-0">
+          <button
+            onClick={() => setIsCalculateMonthModalOpen(true)}
+            className="btn btn-primary"
+          >
+            <Calculator className="h-5 w-5 mr-2" />
+            Рассчитать месяц
+          </button>
+          <button
+            onClick={() => setIsPaySalaryModalOpen(true)}
+            className="btn btn-primary"
+          >
+            <Users className="h-5 w-5 mr-2" />
+            Выплатить зарплату
+          </button>
+        </div>
       </div>
 
       {/* Total Balance */}
@@ -187,8 +222,21 @@ export default function Expenses() {
             <p className="text-sm font-medium text-primary-100">Общий баланс</p>
             <p className="text-3xl font-bold mt-1">₽{totalBalance.toLocaleString()}</p>
           </div>
-          <div className="p-4 bg-white bg-opacity-20 rounded-lg">
-            <DollarSign className="h-8 w-8" />
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                if (window.confirm('Вы уверены, что хотите обнулить все балансы? Это действие нельзя отменить.')) {
+                  resetBalancesMutation.mutate();
+                }
+              }}
+              className="p-2 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-lg transition-colors"
+              title="Обнулить все балансы"
+            >
+              <RotateCcw className="h-5 w-5" />
+            </button>
+            <div className="p-4 bg-white bg-opacity-20 rounded-lg">
+              <DollarSign className="h-8 w-8" />
+            </div>
           </div>
         </div>
       </div>
@@ -826,6 +874,201 @@ export default function Expenses() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Calculate Month Modal */}
+      {isCalculateMonthModalOpen && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white dark:bg-gray-800 rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Рассчитать месяц</h2>
+                <button
+                  onClick={() => {
+                    setIsCalculateMonthModalOpen(false);
+                    setCalculateMonthResult(null);
+                  }}
+                  className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                >
+                  <X className="h-6 w-6" />
+                </button>
+              </div>
+
+              {!calculateMonthResult ? (
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const formData = new FormData(e.currentTarget);
+                  
+                  const data: CalculateMonthRequest = {
+                    paymentType: Number(formData.get('paymentType')) as PaymentType,
+                    description: formData.get('description') as string || undefined,
+                    resetBalancesAfterPayment: formData.get('resetBalancesAfterPayment') === 'on',
+                  };
+
+                  const workersWithBalance = users.filter(u => u.role === 'Worker' && (u.balance || 0) > 0);
+                  const totalPending = workersWithBalance.reduce((sum, u) => sum + (u.balance || 0), 0);
+
+                  if (workersWithBalance.length === 0) {
+                    alert('Нет работников с накопленным балансом для выплаты');
+                    return;
+                  }
+
+                  if (window.confirm(
+                    `Выплатить зарплаты ${workersWithBalance.length} работникам на сумму ${totalPending.toLocaleString()}₽?\n` +
+                    (data.resetBalancesAfterPayment ? 'После выплаты все балансы будут обнулены.' : '')
+                  )) {
+                    calculateMonthMutation.mutate(data);
+                  }
+                }} className="space-y-4">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                    <p className="text-sm text-blue-800 dark:text-blue-300">
+                      <strong>Внимание:</strong> Эта операция выплатит зарплаты всем работникам с накопленным балансом.
+                      {pendingSalaries > 0 && (
+                        <span className="block mt-2">
+                          К выплате: <strong>{pendingSalaries.toLocaleString()}₽</strong> ({users.filter(u => u.role === 'Worker' && (u.balance || 0) > 0).length} работников)
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label htmlFor="paymentType" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Способ оплаты *
+                    </label>
+                    <select
+                      id="paymentType"
+                      name="paymentType"
+                      required
+                      className="input w-full"
+                    >
+                      <option value="">Выберите способ оплаты</option>
+                      {Object.entries(paymentTypeLabels).filter(([key]) => !isNaN(Number(key))).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                      Описание
+                    </label>
+                    <textarea
+                      id="description"
+                      name="description"
+                      rows={3}
+                      className="input w-full"
+                      placeholder="Необязательное описание (например, 'Расчет за январь 2024')"
+                    />
+                  </div>
+
+                  <div className="flex items-center">
+                    <input
+                      id="resetBalancesAfterPayment"
+                      name="resetBalancesAfterPayment"
+                      type="checkbox"
+                      defaultChecked
+                      className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor="resetBalancesAfterPayment" className="ml-2 block text-sm text-gray-700 dark:text-gray-300">
+                      Обнулить все балансы после выплаты зарплат
+                    </label>
+                  </div>
+
+                  <div className="flex justify-end space-x-3 pt-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsCalculateMonthModalOpen(false);
+                        setCalculateMonthResult(null);
+                      }}
+                      className="btn btn-secondary"
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={calculateMonthMutation.isPending}
+                      className="btn btn-primary"
+                    >
+                      {calculateMonthMutation.isPending ? 'Расчет...' : 'Рассчитать месяц'}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="space-y-4">
+                  <div className={`p-4 rounded-lg ${
+                    calculateMonthResult.totalWorkersPaid > 0 
+                      ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                      : 'bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800'
+                  }`}>
+                    <h3 className="font-semibold text-lg mb-2">
+                      {calculateMonthResult.totalWorkersPaid > 0 ? 'Расчет выполнен успешно' : 'Нет работников для выплаты'}
+                    </h3>
+                    <div className="space-y-1 text-sm">
+                      <p>Выплачено работникам: <strong>{calculateMonthResult.totalWorkersPaid}</strong></p>
+                      <p>Общая сумма выплат: <strong>{calculateMonthResult.totalAmountPaid.toLocaleString()}₽</strong></p>
+                      {calculateMonthResult.balancesReset && (
+                        <p className="text-green-600 dark:text-green-400">✓ Все балансы обнулены</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {calculateMonthResult.payments.length > 0 && (
+                    <div>
+                      <h4 className="font-semibold mb-2">Детали выплат:</h4>
+                      <div className="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+                        <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                          <thead className="bg-gray-50 dark:bg-gray-700">
+                            <tr>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400">Работник</th>
+                              <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400">Сумма</th>
+                              <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400">Статус</th>
+                            </tr>
+                          </thead>
+                          <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                            {calculateMonthResult.payments.map((payment, idx) => (
+                              <tr key={idx}>
+                                <td className="px-4 py-2 text-sm text-gray-900 dark:text-gray-100">
+                                  {payment.username}{payment.name ? ` (${payment.name})` : ''}
+                                </td>
+                                <td className="px-4 py-2 text-sm text-right font-medium text-gray-900 dark:text-gray-100">
+                                  {payment.amount.toLocaleString()}₽
+                                </td>
+                                <td className="px-4 py-2 text-sm text-center">
+                                  {payment.success ? (
+                                    <span className="text-green-600 dark:text-green-400">✓ Успешно</span>
+                                  ) : (
+                                    <span className="text-red-600 dark:text-red-400" title={payment.errorMessage}>
+                                      ✗ Ошибка
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex justify-end pt-4">
+                    <button
+                      onClick={() => {
+                        setIsCalculateMonthModalOpen(false);
+                        setCalculateMonthResult(null);
+                      }}
+                      className="btn btn-primary"
+                    >
+                      Закрыть
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

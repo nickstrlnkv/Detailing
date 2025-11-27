@@ -270,6 +270,16 @@ class ApiService {
     return response.data;
   }
 
+  async calculateMonth(data: any) {
+    const response = await this.api.post('/balance/calculate-month', data);
+    return response.data;
+  }
+
+  async resetAllBalances() {
+    const response = await this.api.post('/balance/reset-all');
+    return response.data;
+  }
+
   // Worker Ratings
   async getWorkerRatings(workerId: number): Promise<WorkerRating[]> {
     const response = await this.api.get(`/workerrating/worker/${workerId}`);

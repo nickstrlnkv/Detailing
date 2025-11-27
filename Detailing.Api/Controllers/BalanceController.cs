@@ -88,4 +88,32 @@ public class BalanceController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPost("calculate-month")]
+    public async Task<ActionResult<CalculateMonthResultDto>> CalculateMonth([FromBody] CalculateMonthDto dto)
+    {
+        try
+        {
+            var result = await _balanceService.CalculateMonthAsync(dto);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("reset-all")]
+    public async Task<ActionResult> ResetAllBalances()
+    {
+        try
+        {
+            await _balanceService.ResetAllBalancesAsync();
+            return Ok(new { message = "Все балансы обнулены" });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 }

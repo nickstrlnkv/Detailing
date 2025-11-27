@@ -372,3 +372,25 @@ export interface PaySalaryRequest {
   paymentType: PaymentType;
   description?: string;
 }
+
+export interface CalculateMonthRequest {
+  paymentType: PaymentType;
+  description?: string;
+  resetBalancesAfterPayment?: boolean;
+}
+
+export interface SalaryPaymentDetail {
+  userId: number;
+  username: string;
+  name?: string;
+  amount: number;
+  success: boolean;
+  errorMessage?: string;
+}
+
+export interface CalculateMonthResult {
+  totalWorkersPaid: number;
+  totalAmountPaid: number;
+  payments: SalaryPaymentDetail[];
+  balancesReset: boolean;
+}

@@ -193,4 +193,145 @@ public class BalanceService : IBalanceService
             UpdatedAt = balance.UpdatedAt
         };
     }
+
+    public async Task<CalculateMonthResultDto> CalculateMonthAsync(CalculateMonthDto dto)
+    {
+        using var transaction = await _context.Database.BeginTransactionAsync();
+        try
+        {
+            var result = new CalculateMonthResultDto
+            {
+                Payments = new List<SalaryPaymentDetailDto>()
+            };
+
+            // Get all workers with balance > 0
+            var workers = await _context.Users
+                .Where(u => u.Role == UserRole.Worker && (u.Balance ?? 0) > 0)
+                .ToListAsync();
+
+            if (workers.Count == 0)
+            {
+                result.TotalWorkersPaid = 0;
+                result.TotalAmountPaid = 0;
+                await transaction.CommitAsync();
+                return result;
+            }
+
+            // Get balance by payment type
+            var balance = await _context.Balances
+                .FirstOrDefaultAsync(b => b.PaymentType == dto.PaymentType.ToString());
+
+            if (balance == null)
+            {
+                throw new Exception("Balance not found for the specified payment type");
+            }
+
+            decimal totalPaid = 0;
+
+            // Pay salary to each worker
+            foreach (var worker in workers)
+            {
+                var workerBalance = worker.Balance ?? 0;
+                if (workerBalance <= 0) continue;
+
+                try
+                {
+                    // Check if balance has enough funds
+                    if (balance.Amount < workerBalance)
+                    {
+                        result.Payments.Add(new SalaryPaymentDetailDto
+                        {
+                            UserId = worker.Id,
+                            Username = worker.Username,
+                            Name = worker.Name,
+                            Amount = workerBalance,
+                            Success = false,
+                            ErrorMessage = "Недостаточно средств на балансе"
+                        });
+                        continue;
+                    }
+
+                    // Deduct from balance
+                    balance.Amount -= workerBalance;
+                    balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+                    // Deduct from user balance
+                    worker.Balance = 0;
+
+                    // Create transaction record
+                    var balanceTransaction = new BalanceTransaction
+                    {
+                        BalanceId = balance.Id,
+                        PaymentType = dto.PaymentType.ToString(),
+                        Amount = -workerBalance, // Negative for expense
+                        TransactionType = "SalaryPayment",
+                        Description = dto.Description ?? $"Выдача зарплаты пользователю {worker.Username} (расчет месяца)",
+                        UserId = worker.Id,
+                        CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                    };
+
+                    _context.BalanceTransactions.Add(balanceTransaction);
+                    totalPaid += workerBalance;
+
+                    result.Payments.Add(new SalaryPaymentDetailDto
+                    {
+                        UserId = worker.Id,
+                        Username = worker.Username,
+                        Name = worker.Name,
+                        Amount = workerBalance,
+                        Success = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    result.Payments.Add(new SalaryPaymentDetailDto
+                    {
+                        UserId = worker.Id,
+                        Username = worker.Username,
+                        Name = worker.Name,
+                        Amount = workerBalance,
+                        Success = false,
+                        ErrorMessage = ex.Message
+                    });
+                }
+            }
+
+            result.TotalWorkersPaid = result.Payments.Count(p => p.Success);
+            result.TotalAmountPaid = totalPaid;
+
+            // Reset all balances if requested
+            if (dto.ResetBalancesAfterPayment)
+            {
+                var allBalances = await _context.Balances.ToListAsync();
+                foreach (var bal in allBalances)
+                {
+                    bal.Amount = 0;
+                    bal.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+                }
+                result.BalancesReset = true;
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return result;
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    public async Task ResetAllBalancesAsync()
+    {
+        var balances = await _context.Balances.ToListAsync();
+        foreach (var balance in balances)
+        {
+            balance.Amount = 0;
+            balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+        }
+
+        await _context.SaveChangesAsync();
+    }
 }

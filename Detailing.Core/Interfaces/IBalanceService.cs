@@ -10,4 +10,6 @@ public interface IBalanceService
     Task<BalanceTransactionDto> PaySalaryAsync(PaySalaryDto dto);
     Task<BalanceDto> UpdateBalanceAsync(int balanceId, decimal amount);
     Task<BalanceDto> UpdateAcquiringFeeAsync(int balanceId, decimal feePercent);
+    Task<CalculateMonthResultDto> CalculateMonthAsync(CalculateMonthDto dto);
+    Task ResetAllBalancesAsync();
 }
