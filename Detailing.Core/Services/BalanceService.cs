@@ -217,27 +217,122 @@ public class BalanceService : IBalanceService
                 return result;
             }
 
-            // Get balance by payment type
-            var balance = await _context.Balances
-                .FirstOrDefaultAsync(b => b.PaymentType == dto.PaymentType.ToString());
-
-            if (balance == null)
-            {
-                throw new Exception("Balance not found for the specified payment type");
-            }
-
             decimal totalPaid = 0;
 
-            // Pay salary to each worker
-            foreach (var worker in workers)
+            // Если указаны несколько счетов - используем новый способ
+            if (dto.BalanceSources != null && dto.BalanceSources.Count > 0)
             {
-                var workerBalance = worker.Balance ?? 0;
-                if (workerBalance <= 0) continue;
+                // Получаем все балансы
+                var allBalances = await _context.Balances.ToListAsync();
+                var balanceDict = allBalances.ToDictionary(b => b.PaymentType);
 
-                try
+                // Создаем список доступных источников с остатками
+                var availableSources = new List<(Entities.Balance balance, decimal availableAmount)>();
+                foreach (var source in dto.BalanceSources)
                 {
-                    // Check if balance has enough funds
-                    if (balance.Amount < workerBalance)
+                    var paymentTypeStr = source.PaymentType.ToString();
+                    if (balanceDict.TryGetValue(paymentTypeStr, out var balance))
+                    {
+                        // Доступная сумма = минимум из указанной суммы и текущего баланса
+                        var availableAmount = Math.Min(source.Amount, balance.Amount);
+                        if (availableAmount > 0)
+                        {
+                            availableSources.Add((balance, availableAmount));
+                        }
+                    }
+                }
+
+                if (availableSources.Count == 0)
+                {
+                    throw new Exception("Нет доступных счетов с достаточным балансом");
+                }
+
+                int sourceIndex = 0;
+                decimal remainingInCurrentSource = availableSources[0].availableAmount;
+
+                // Pay salary to each worker
+                foreach (var worker in workers)
+                {
+                    var workerBalance = worker.Balance ?? 0;
+                    if (workerBalance <= 0) continue;
+
+                    var remainingToPay = workerBalance;
+                    string? usedPaymentType = null;
+
+                    try
+                    {
+                        // Распределяем выплату по счетам
+                        while (remainingToPay > 0 && sourceIndex < availableSources.Count)
+                        {
+                            var (currentBalance, availableAmount) = availableSources[sourceIndex];
+                            
+                            var amountToDeduct = Math.Min(remainingToPay, remainingInCurrentSource);
+                            
+                            if (amountToDeduct <= 0)
+                            {
+                                sourceIndex++;
+                                if (sourceIndex < availableSources.Count)
+                                {
+                                    remainingInCurrentSource = availableSources[sourceIndex].availableAmount;
+                                }
+                                continue;
+                            }
+
+                            // Deduct from balance
+                            currentBalance.Amount -= amountToDeduct;
+                            currentBalance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+                            remainingInCurrentSource -= amountToDeduct;
+
+                            // Deduct from user balance (только один раз)
+                            if (remainingToPay == workerBalance)
+                            {
+                                worker.Balance = 0;
+                            }
+
+                            // Create transaction record
+                            var balanceTransaction = new BalanceTransaction
+                            {
+                                BalanceId = currentBalance.Id,
+                                PaymentType = currentBalance.PaymentType,
+                                Amount = -amountToDeduct, // Negative for expense
+                                TransactionType = "SalaryPayment",
+                                Description = dto.Description ?? $"Выдача зарплаты пользователю {worker.Username} (расчет месяца)",
+                                UserId = worker.Id,
+                                CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                            };
+
+                            _context.BalanceTransactions.Add(balanceTransaction);
+                            totalPaid += amountToDeduct;
+                            remainingToPay -= amountToDeduct;
+                            usedPaymentType = currentBalance.PaymentType;
+
+                            // Если текущий источник исчерпан, переходим к следующему
+                            if (remainingInCurrentSource <= 0)
+                            {
+                                sourceIndex++;
+                                if (sourceIndex < availableSources.Count)
+                                {
+                                    remainingInCurrentSource = availableSources[sourceIndex].availableAmount;
+                                }
+                            }
+                        }
+
+                        if (remainingToPay > 0)
+                        {
+                            throw new Exception($"Недостаточно средств на счетах. Осталось к выплате: {remainingToPay}₽");
+                        }
+
+                        result.Payments.Add(new SalaryPaymentDetailDto
+                        {
+                            UserId = worker.Id,
+                            Username = worker.Username,
+                            Name = worker.Name,
+                            Amount = workerBalance,
+                            PaymentType = usedPaymentType,
+                            Success = true
+                        });
+                    }
+                    catch (Exception ex)
                     {
                         result.Payments.Add(new SalaryPaymentDetailDto
                         {
@@ -246,53 +341,89 @@ public class BalanceService : IBalanceService
                             Name = worker.Name,
                             Amount = workerBalance,
                             Success = false,
-                            ErrorMessage = "Недостаточно средств на балансе"
+                            ErrorMessage = ex.Message
                         });
-                        continue;
                     }
-
-                    // Deduct from balance
-                    balance.Amount -= workerBalance;
-                    balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-
-                    // Deduct from user balance
-                    worker.Balance = 0;
-
-                    // Create transaction record
-                    var balanceTransaction = new BalanceTransaction
-                    {
-                        BalanceId = balance.Id,
-                        PaymentType = dto.PaymentType.ToString(),
-                        Amount = -workerBalance, // Negative for expense
-                        TransactionType = "SalaryPayment",
-                        Description = dto.Description ?? $"Выдача зарплаты пользователю {worker.Username} (расчет месяца)",
-                        UserId = worker.Id,
-                        CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                    };
-
-                    _context.BalanceTransactions.Add(balanceTransaction);
-                    totalPaid += workerBalance;
-
-                    result.Payments.Add(new SalaryPaymentDetailDto
-                    {
-                        UserId = worker.Id,
-                        Username = worker.Username,
-                        Name = worker.Name,
-                        Amount = workerBalance,
-                        Success = true
-                    });
                 }
-                catch (Exception ex)
+            }
+            else
+            {
+                // Старый способ - один счет (для обратной совместимости)
+                var balance = await _context.Balances
+                    .FirstOrDefaultAsync(b => b.PaymentType == dto.PaymentType.ToString());
+
+                if (balance == null)
                 {
-                    result.Payments.Add(new SalaryPaymentDetailDto
+                    throw new Exception("Balance not found for the specified payment type");
+                }
+
+                // Pay salary to each worker
+                foreach (var worker in workers)
+                {
+                    var workerBalance = worker.Balance ?? 0;
+                    if (workerBalance <= 0) continue;
+
+                    try
                     {
-                        UserId = worker.Id,
-                        Username = worker.Username,
-                        Name = worker.Name,
-                        Amount = workerBalance,
-                        Success = false,
-                        ErrorMessage = ex.Message
-                    });
+                        // Check if balance has enough funds
+                        if (balance.Amount < workerBalance)
+                        {
+                            result.Payments.Add(new SalaryPaymentDetailDto
+                            {
+                                UserId = worker.Id,
+                                Username = worker.Username,
+                                Name = worker.Name,
+                                Amount = workerBalance,
+                                Success = false,
+                                ErrorMessage = "Недостаточно средств на балансе"
+                            });
+                            continue;
+                        }
+
+                        // Deduct from balance
+                        balance.Amount -= workerBalance;
+                        balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+
+                        // Deduct from user balance
+                        worker.Balance = 0;
+
+                        // Create transaction record
+                        var balanceTransaction = new BalanceTransaction
+                        {
+                            BalanceId = balance.Id,
+                            PaymentType = dto.PaymentType.ToString(),
+                            Amount = -workerBalance, // Negative for expense
+                            TransactionType = "SalaryPayment",
+                            Description = dto.Description ?? $"Выдача зарплаты пользователю {worker.Username} (расчет месяца)",
+                            UserId = worker.Id,
+                            CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                        };
+
+                        _context.BalanceTransactions.Add(balanceTransaction);
+                        totalPaid += workerBalance;
+
+                        result.Payments.Add(new SalaryPaymentDetailDto
+                        {
+                            UserId = worker.Id,
+                            Username = worker.Username,
+                            Name = worker.Name,
+                            Amount = workerBalance,
+                            PaymentType = balance.PaymentType,
+                            Success = true
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        result.Payments.Add(new SalaryPaymentDetailDto
+                        {
+                            UserId = worker.Id,
+                            Username = worker.Username,
+                            Name = worker.Name,
+                            Amount = workerBalance,
+                            Success = false,
+                            ErrorMessage = ex.Message
+                        });
+                    }
                 }
             }
 

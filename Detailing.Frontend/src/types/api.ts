@@ -373,8 +373,14 @@ export interface PaySalaryRequest {
   description?: string;
 }
 
-export interface CalculateMonthRequest {
+export interface BalanceSource {
   paymentType: PaymentType;
+  amount: number;
+}
+
+export interface CalculateMonthRequest {
+  paymentType?: PaymentType; // Для обратной совместимости
+  balanceSources?: BalanceSource[]; // Новый способ - список счетов с суммами
   description?: string;
   resetBalancesAfterPayment?: boolean;
 }
@@ -384,6 +390,7 @@ export interface SalaryPaymentDetail {
   username: string;
   name?: string;
   amount: number;
+  paymentType?: string; // Тип счета, с которого была выплата
   success: boolean;
   errorMessage?: string;
 }

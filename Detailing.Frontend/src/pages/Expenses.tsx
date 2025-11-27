@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DollarSign, CreditCard, Wallet, Building, Users, X, Edit2, Calculator, RotateCcw } from 'lucide-react';
+import { DollarSign, CreditCard, Wallet, Building, Users, X, Edit2, Calculator, RotateCcw, Plus, Trash2 } from 'lucide-react';
 import { apiService } from '../services/api';
-import type { Balance, BalanceTransaction, User, PaySalaryRequest, PaymentType, CalculateMonthRequest, CalculateMonthResult } from '../types/api';
+import type { Balance, BalanceTransaction, User, PaySalaryRequest, CalculateMonthRequest, CalculateMonthResult, BalanceSource } from '../types/api';
+import { PaymentType } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 
@@ -57,6 +58,7 @@ export default function Expenses() {
   const [isEditFeeModalOpen, setIsEditFeeModalOpen] = useState(false);
   const [isCalculateMonthModalOpen, setIsCalculateMonthModalOpen] = useState(false);
   const [calculateMonthResult, setCalculateMonthResult] = useState<CalculateMonthResult | null>(null);
+  const [balanceSources, setBalanceSources] = useState<BalanceSource[]>([]);
   const [selectedBalance, setSelectedBalance] = useState<Balance | null>(null);
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -890,6 +892,7 @@ export default function Expenses() {
                   onClick={() => {
                     setIsCalculateMonthModalOpen(false);
                     setCalculateMonthResult(null);
+                    setBalanceSources([]);
                   }}
                   className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
                 >
@@ -902,12 +905,6 @@ export default function Expenses() {
                   e.preventDefault();
                   const formData = new FormData(e.currentTarget);
                   
-                  const data: CalculateMonthRequest = {
-                    paymentType: Number(formData.get('paymentType')) as PaymentType,
-                    description: formData.get('description') as string || undefined,
-                    resetBalancesAfterPayment: formData.get('resetBalancesAfterPayment') === 'on',
-                  };
-
                   const workersWithBalance = users.filter(u => u.role === 'Worker' && (u.balance || 0) > 0);
                   const totalPending = workersWithBalance.reduce((sum, u) => sum + (u.balance || 0), 0);
 
@@ -916,8 +913,32 @@ export default function Expenses() {
                     return;
                   }
 
+                  // Используем balanceSources если они указаны, иначе старый способ
+                  const data: CalculateMonthRequest = {
+                    balanceSources: balanceSources.length > 0 ? balanceSources : undefined,
+                    paymentType: balanceSources.length === 0 ? Number(formData.get('paymentType')) as PaymentType : undefined,
+                    description: formData.get('description') as string || undefined,
+                    resetBalancesAfterPayment: formData.get('resetBalancesAfterPayment') === 'on',
+                  };
+
+                  if (balanceSources.length > 0) {
+                    const totalFromSources = balanceSources.reduce((sum, s) => sum + s.amount, 0);
+                    if (totalFromSources <= 0) {
+                      alert('Укажите суммы для списания со счетов');
+                      return;
+                    }
+                  } else if (!data.paymentType) {
+                    alert('Выберите способ оплаты или добавьте счета для списания');
+                    return;
+                  }
+
+                  const sourcesText = balanceSources.length > 0 
+                    ? balanceSources.map(s => `${paymentTypeLabels[String(s.paymentType)]}: ${s.amount.toLocaleString()}₽`).join(', ')
+                    : paymentTypeLabels[String(data.paymentType)];
+
                   if (window.confirm(
                     `Выплатить зарплаты ${workersWithBalance.length} работникам на сумму ${totalPending.toLocaleString()}₽?\n` +
+                    `Списание со счетов: ${sourcesText}\n` +
                     (data.resetBalancesAfterPayment ? 'После выплаты все балансы будут обнулены.' : '')
                   )) {
                     calculateMonthMutation.mutate(data);
@@ -934,24 +955,132 @@ export default function Expenses() {
                     </p>
                   </div>
 
+                  {/* Выбор нескольких счетов */}
                   <div>
-                    <label htmlFor="paymentType" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                      Способ оплаты *
-                    </label>
-                    <select
-                      id="paymentType"
-                      name="paymentType"
-                      required
-                      className="input w-full"
-                    >
-                      <option value="">Выберите способ оплаты</option>
-                      {Object.entries(paymentTypeLabels).filter(([key]) => !isNaN(Number(key))).map(([value, label]) => (
-                        <option key={value} value={value}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Счета для списания *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBalanceSources([...balanceSources, { paymentType: PaymentType.Cash, amount: 0 }]);
+                        }}
+                        className="text-sm text-primary-600 hover:text-primary-700 dark:text-primary-400 flex items-center gap-1"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Добавить счет
+                      </button>
+                    </div>
+                    
+                    {balanceSources.length === 0 ? (
+                      <div className="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 text-center">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">
+                          Нажмите "Добавить счет" чтобы указать счета для списания
+                        </p>
+                        <p className="text-xs text-gray-400 dark:text-gray-500">
+                          Или используйте старый способ выбора одного счета ниже
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {balanceSources.map((source, index) => {
+                          const balance = balances.find(b => {
+                            const balanceType = String(b.paymentType);
+                            const sourceType = String(source.paymentType);
+                            return balanceType === sourceType || 
+                                   (balanceType === 'BankTerminal' && sourceType === '1') ||
+                                   (balanceType === 'Cash' && sourceType === '2') ||
+                                   (balanceType === 'Card' && sourceType === '3');
+                          });
+                          const availableAmount = balance?.amount || 0;
+                          
+                          return (
+                            <div key={index} className="flex gap-2 items-start p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
+                              <div className="flex-1">
+                                <select
+                                  value={source.paymentType}
+                                  onChange={(e) => {
+                                    const newSources = [...balanceSources];
+                                    newSources[index].paymentType = Number(e.target.value) as PaymentType;
+                                    setBalanceSources(newSources);
+                                  }}
+                                  className="input w-full mb-2"
+                                >
+                                  {Object.entries(paymentTypeLabels).filter(([key]) => !isNaN(Number(key))).map(([value, label]) => {
+                                    const optionBalance = balances.find(b => {
+                                      const balanceType = String(b.paymentType);
+                                      return balanceType === value || 
+                                             (balanceType === 'BankTerminal' && value === '1') ||
+                                             (balanceType === 'Cash' && value === '2') ||
+                                             (balanceType === 'Card' && value === '3');
+                                    });
+                                    return (
+                                      <option key={value} value={value}>
+                                        {label} {optionBalance && `(Доступно: ${optionBalance.amount.toLocaleString()}₽)`}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                                <div className="flex gap-2">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    max={availableAmount}
+                                    value={source.amount}
+                                    onChange={(e) => {
+                                      const newSources = [...balanceSources];
+                                      newSources[index].amount = Number(e.target.value) || 0;
+                                      setBalanceSources(newSources);
+                                    }}
+                                    placeholder="Сумма"
+                                    className="input flex-1"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBalanceSources(balanceSources.filter((_, i) => i !== index));
+                                    }}
+                                    className="p-2 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
+                                    title="Удалить счет"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </button>
+                                </div>
+                                {source.amount > availableAmount && (
+                                  <p className="text-xs text-red-600 dark:text-red-400 mt-1">
+                                    Превышает доступный баланс ({availableAmount.toLocaleString()}₽)
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
+
+                  {/* Старый способ - один счет (для обратной совместимости) */}
+                  {balanceSources.length === 0 && (
+                    <div>
+                      <label htmlFor="paymentType" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Способ оплаты (старый способ)
+                      </label>
+                      <select
+                        id="paymentType"
+                        name="paymentType"
+                        className="input w-full"
+                      >
+                        <option value="">Выберите способ оплаты</option>
+                        {Object.entries(paymentTypeLabels).filter(([key]) => !isNaN(Number(key))).map(([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div>
                     <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -985,6 +1114,7 @@ export default function Expenses() {
                       onClick={() => {
                         setIsCalculateMonthModalOpen(false);
                         setCalculateMonthResult(null);
+                        setBalanceSources([]);
                       }}
                       className="btn btn-secondary"
                     >
@@ -1027,6 +1157,7 @@ export default function Expenses() {
                             <tr>
                               <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400">Работник</th>
                               <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400">Сумма</th>
+                              <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400">Счет</th>
                               <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400">Статус</th>
                             </tr>
                           </thead>
@@ -1038,6 +1169,9 @@ export default function Expenses() {
                                 </td>
                                 <td className="px-4 py-2 text-sm text-right font-medium text-gray-900 dark:text-gray-100">
                                   {payment.amount.toLocaleString()}₽
+                                </td>
+                                <td className="px-4 py-2 text-sm text-gray-600 dark:text-gray-400">
+                                  {payment.paymentType ? paymentTypeLabels[payment.paymentType] || payment.paymentType : '-'}
                                 </td>
                                 <td className="px-4 py-2 text-sm text-center">
                                   {payment.success ? (
@@ -1061,6 +1195,7 @@ export default function Expenses() {
                       onClick={() => {
                         setIsCalculateMonthModalOpen(false);
                         setCalculateMonthResult(null);
+                        setBalanceSources([]);
                       }}
                       className="btn btn-primary"
                     >

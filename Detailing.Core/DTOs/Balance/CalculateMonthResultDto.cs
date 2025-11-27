@@ -14,6 +14,7 @@ public class SalaryPaymentDetailDto
     public string Username { get; set; } = null!;
     public string? Name { get; set; }
     public decimal Amount { get; set; }
+    public string? PaymentType { get; set; } // Тип счета, с которого была выплата
     public bool Success { get; set; }
     public string? ErrorMessage { get; set; }
 }
