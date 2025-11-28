@@ -308,24 +308,6 @@ export default function About() {
             >
               <X className="h-5 w-5" />
             </button>
-            <div className="text-center">
-              <div className="mb-4">
-                <span className="text-4xl">💝</span>
-              </div>
-              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">
-                Heart.log
-              </h3>
-              <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
-                Код писал, кофе пил, каждую деталь делал с мыслью о тебе, З. 
-                Создавал порядок для бизнеса, а в сердце всё равно хаос.
-              </p>
-              <button
-                onClick={() => setShowSecret(false)}
-                className="mt-6 btn btn-primary w-full"
-              >
-                ❤️ Забыть
-              </button>
-            </div>
           </div>
         </div>
       )}
