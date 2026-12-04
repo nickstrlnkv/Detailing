@@ -2,6 +2,7 @@ using System.Text;
 using Detailing.Core.Data;
 using Detailing.Core.Interfaces;
 using Detailing.Core.Services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Detailing.Api;
@@ -14,7 +15,8 @@ public class Program
 
         // Add services to the container.
 
-        builder.Services.AddDbContext<DetailingDatabaseContext>();
+        builder.Services.AddDbContext<DetailingDatabaseContext>(options =>
+            options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
         builder.Services.AddScoped<IServiceService, ServiceService>();
         builder.Services.AddScoped<InventoryService>();
         builder.Services.AddScoped<IOrderService, OrderService>();
