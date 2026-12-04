@@ -39,8 +39,15 @@ public class OrderController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(CreateOrderDto dto)
     {
-        var newOrder = await _service.CreateAsync(dto);
-        return CreatedAtAction(nameof(GetById), new { id = newOrder.Id }, newOrder);
+        try
+        {
+            var newOrder = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = newOrder.Id }, newOrder);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPut("{id}")]
@@ -51,6 +58,27 @@ public class OrderController : ControllerBase
             return NotFound();
 
         return NoContent();
+    }
+
+    [HttpPut("{id}/details")]
+    public async Task<IActionResult> UpdateDetails(int id, [FromBody] UpdateOrderDetailsDto dto)
+    {
+        try
+        {
+            var updated = await _service.UpdateDetailsAsync(id, dto);
+            if (!updated)
+                return NotFound();
+
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpDelete("{id}")]

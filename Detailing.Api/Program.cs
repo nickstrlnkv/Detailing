@@ -24,6 +24,10 @@ public class Program
         builder.Services.AddScoped<IBalanceService, BalanceService>();
         builder.Services.AddScoped<WorkerRatingService>();
         builder.Services.AddScoped<INotificationService, NotificationService>();
+        builder.Services.AddScoped<ISystemSettingsService, SystemSettingsService>();
+        builder.Services.AddScoped<IPartnerService, PartnerService>();
+        builder.Services.AddScoped<IFundService, FundService>();
+        builder.Services.AddScoped<ITrainingService, TrainingService>();
         builder.Services.AddScoped<ActivationService>();
         builder.Services.AddScoped<DatabaseInitializationService>();
 
@@ -58,9 +62,6 @@ public class Program
 
         var app = builder.Build();
 
-        // Ждем запуска PostgreSQL (простая задержка)
-        Console.WriteLine("Ожидание запуска PostgreSQL...");
-        await Task.Delay(15000); // 15 секунд
         Console.WriteLine("Начинаем инициализацию базы данных...");
 
         // Initialize database
@@ -75,15 +76,17 @@ public class Program
         {
             app.UseSwagger();
             app.UseSwaggerUI();
+            app.UseHttpsRedirection();
         }
 
-        app.UseHttpsRedirection();
+        app.UseDefaultFiles();
+        app.UseStaticFiles();
 
         app.UseAuthentication();
         app.UseAuthorization();
 
-
         app.MapControllers();
+        app.MapFallbackToFile("index.html");
 
         app.Run();
     }
