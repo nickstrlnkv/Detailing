@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit2, Trash2, User, X, Eye, EyeOff } from 'lucide-react';
+import { Plus, Edit2, Trash2, User, X, Eye, EyeOff, Users as UsersIcon } from 'lucide-react';
 import { apiService } from '../services/api';
-import type { User as UserType, CreateUserRequest } from '../types/api';
+import type { User as UserType, CreateUserRequest, PartnerSetupStatus } from '../types/api';
 import { UserRole } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import { useAuthStore } from '../store/authStore';
+import PartnerSetupModal from '../components/PartnerSetupModal';
 
 const roleLabels: Record<UserRole, string> = {
   [UserRole.Owner]: 'Владелец',
@@ -26,6 +27,7 @@ const roleColors: Record<UserRole, string> = {
 export default function Settings() {
   const navigate = useNavigate();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPartnerSetupOpen, setIsPartnerSetupOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<UserType | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [clickCount, setClickCount] = useState(0);
@@ -56,6 +58,12 @@ export default function Settings() {
   const { data: users = [], isLoading } = useQuery<UserType[]>({
     queryKey: ['users'],
     queryFn: () => apiService.getUsers(),
+  });
+
+  const { data: partnerSetupStatus } = useQuery<PartnerSetupStatus>({
+    queryKey: ['partnerSetupStatus'],
+    queryFn: () => apiService.getPartnerSetupStatus(),
+    enabled: currentRole === 'Owner' || currentRole === 'Admin',
   });
 
   const createMutation = useMutation({
@@ -143,16 +151,25 @@ export default function Settings() {
           <p className="text-gray-600 dark:text-gray-400 mt-1">Управление пользователями и системой</p>
         </div>
         {canManageUsers && (
-          <button
-            onClick={() => {
-              setEditingUser(null);
-              setIsModalOpen(true);
-            }}
-            className="btn btn-primary mt-4 sm:mt-0"
-          >
-            <Plus className="h-5 w-5 mr-2" />
-            Добавить пользователя
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2 mt-4 sm:mt-0">
+            <button
+              onClick={() => setIsPartnerSetupOpen(true)}
+              className="btn btn-secondary"
+            >
+              <UsersIcon className="h-5 w-5 mr-2" />
+              {partnerSetupStatus?.isConfigured ? 'Партнёры (3 совладельца)' : 'Настроить партнёров'}
+            </button>
+            <button
+              onClick={() => {
+                setEditingUser(null);
+                setIsModalOpen(true);
+              }}
+              className="btn btn-primary"
+            >
+              <Plus className="h-5 w-5 mr-2" />
+              Добавить пользователя
+            </button>
+          </div>
         )}
       </div>
 
@@ -185,8 +202,54 @@ export default function Settings() {
             <p className="text-gray-500 dark:text-gray-400">Пользователи не найдены</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+          <>
+            {/* Mobile cards */}
+            <div className="md:hidden space-y-3">
+              {users.map((user) => (
+                <div key={user.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-900/30 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-semibold text-gray-900 dark:text-gray-100">
+                        {user.name ? `${user.name} (${user.username})` : user.username}
+                      </div>
+                      <span className={`inline-block mt-1 px-2 py-0.5 text-xs font-medium rounded-full ${roleColors[user.role]}`}>
+                        {roleLabels[user.role]}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-bold text-green-600 dark:text-green-400">
+                        ₽{(user.balance ?? 0).toLocaleString()}
+                      </div>
+                      {user.commissionPercent !== undefined && user.commissionPercent !== null && (
+                        <div className="text-xs text-gray-500">Ставка: {user.commissionPercent}%</div>
+                      )}
+                    </div>
+                  </div>
+                  {canManageUsers && (
+                    <div className="flex justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                      <button
+                        onClick={() => handleEdit(user)}
+                        className="px-3 py-1.5 text-xs bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-primary-600 flex items-center gap-1"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" /> Изменить
+                      </button>
+                      {user.username !== currentUsername && (
+                        <button
+                          onClick={() => handleDelete(user.id)}
+                          className="px-3 py-1.5 text-xs bg-red-50 dark:bg-red-900/20 rounded-lg text-red-600 flex items-center gap-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Удалить
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -281,6 +344,7 @@ export default function Settings() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
       )}
@@ -480,6 +544,11 @@ export default function Settings() {
           </div>
         </div>
       )}
+      <PartnerSetupModal
+        isOpen={isPartnerSetupOpen}
+        onClose={() => setIsPartnerSetupOpen(false)}
+        allowSkip={true}
+      />
     </div>
   );
 }

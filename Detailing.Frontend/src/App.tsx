@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { useAuthStore } from './store/authStore';
+import { apiService } from './services/api';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginForm from './components/LoginForm';
+import PartnerSetupModal from './components/PartnerSetupModal';
 import Dashboard from './pages/Dashboard';
 import Reports from './pages/Reports';
 import Clients from './pages/Clients';
@@ -29,6 +31,84 @@ const queryClient = new QueryClient({
   },
 });
 
+function AppContent() {
+  const { role } = useAuthStore();
+  const [dismissedSetup, setDismissedSetup] = useState(false);
+  const canSetupPartners = role === 'Owner' || role === 'Admin';
+
+  const { data: setupStatus } = useQuery({
+    queryKey: ['partnerSetupStatus'],
+    queryFn: () => apiService.getPartnerSetupStatus(),
+    enabled: canSetupPartners,
+  });
+
+  const showSetupModal = canSetupPartners && setupStatus && !setupStatus.isConfigured && !dismissedSetup;
+
+  return (
+    <Router>
+      <Layout>
+        <Routes>
+          <Route path="/" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <Dashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/reports" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <Reports />
+            </ProtectedRoute>
+          } />
+          <Route path="/clients" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <Clients />
+            </ProtectedRoute>
+          } />
+          <Route path="/clients/:id" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <ClientDetails />
+            </ProtectedRoute>
+          } />
+          <Route path="/services" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin']}>
+              <Services />
+            </ProtectedRoute>
+          } />
+          <Route path="/orders" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <Orders />
+            </ProtectedRoute>
+          } />
+          <Route path="/inventory" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <Inventory />
+            </ProtectedRoute>
+          } />
+          <Route path="/expenses" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <Expenses />
+            </ProtectedRoute>
+          } />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/notifications" element={<Notifications />} />
+          <Route path="/my-profile" element={<MyProfile />} />
+          <Route path="/user-profile/:id" element={
+            <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
+              <UserProfile />
+            </ProtectedRoute>
+          } />
+          <Route path="/about" element={<About />} />
+          <Route path="*" element={<Navigate to="/my-profile" replace />} />
+        </Routes>
+      </Layout>
+      <PartnerSetupModal
+        isOpen={Boolean(showSetupModal)}
+        onClose={() => setDismissedSetup(true)}
+        allowSkip={true}
+      />
+    </Router>
+  );
+}
+
 function App() {
   const { isAuthenticated, initializeAuth } = useAuthStore();
 
@@ -42,62 +122,7 @@ function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Router>
-        <Layout>
-          <Routes>
-            <Route path="/" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <Dashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/reports" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <Reports />
-              </ProtectedRoute>
-            } />
-            <Route path="/clients" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <Clients />
-              </ProtectedRoute>
-            } />
-            <Route path="/clients/:id" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <ClientDetails />
-              </ProtectedRoute>
-            } />
-            <Route path="/services" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin']}>
-                <Services />
-              </ProtectedRoute>
-            } />
-            <Route path="/orders" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <Orders />
-              </ProtectedRoute>
-            } />
-            <Route path="/inventory" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <Inventory />
-              </ProtectedRoute>
-            } />
-            <Route path="/expenses" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <Expenses />
-              </ProtectedRoute>
-            } />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/notifications" element={<Notifications />} />
-            <Route path="/my-profile" element={<MyProfile />} />
-            <Route path="/user-profile/:id" element={
-              <ProtectedRoute allowedRoles={['Owner', 'Admin', 'Accountant']}>
-                <UserProfile />
-              </ProtectedRoute>
-            } />
-            <Route path="/about" element={<About />} />
-            <Route path="*" element={<Navigate to="/my-profile" replace />} />
-          </Routes>
-        </Layout>
-      </Router>
+      <AppContent />
     </QueryClientProvider>
   );
 }

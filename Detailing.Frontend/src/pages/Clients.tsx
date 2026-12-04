@@ -193,7 +193,61 @@ export default function Clients() {
             <p className="text-gray-500 dark:text-gray-400">Клиенты не найдены</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile cards */}
+          <div className="md:hidden space-y-3">
+            {paginatedClients.map((client) => (
+              <div key={client.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-900/30 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <button
+                      onClick={() => navigate(`/clients/${client.id}`)}
+                      className="text-base font-semibold text-primary-600 dark:text-primary-400 hover:underline text-left"
+                    >
+                      {client.name}
+                    </button>
+                    {client.phoneNumber && (
+                      <div className="flex items-center text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        <Phone className="h-3.5 w-3.5 mr-1" />
+                        {formatPhoneDisplay(client.phoneNumber)}
+                      </div>
+                    )}
+                  </div>
+                  {client.source !== undefined && client.source !== null && (
+                    <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                      {getSourceLabel(String(client.source))}
+                    </span>
+                  )}
+                </div>
+                {(client.carManufacturer || client.carModel || client.vehicleRegistrationPlate) && (
+                  <div className="text-xs text-gray-700 dark:text-gray-300 flex items-center gap-1">
+                    <Car className="h-3.5 w-3.5 text-gray-400" />
+                    <span>
+                      {[client.carManufacturer, client.carModel, client.vehicleRegistrationPlate, client.carColor]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                  <button
+                    onClick={() => handleEdit(client)}
+                    className="px-3 py-1.5 text-xs bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-primary-600 flex items-center gap-1"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" /> Изменить
+                  </button>
+                  <button
+                    onClick={() => handleDelete(client.id)}
+                    className="px-3 py-1.5 text-xs bg-red-50 dark:bg-red-900/20 rounded-lg text-red-600 flex items-center gap-1"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Удалить
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -281,6 +335,7 @@ export default function Clients() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* Pagination */}

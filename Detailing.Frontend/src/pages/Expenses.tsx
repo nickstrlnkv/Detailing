@@ -1,56 +1,67 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { DollarSign, CreditCard, Wallet, Building, Users, X, Edit2, Calculator, RotateCcw, Plus, Trash2 } from 'lucide-react';
+import { DollarSign, CreditCard, Wallet, Building, Landmark, Users, X, Edit2, Calculator, RotateCcw, Plus, Trash2 } from 'lucide-react';
 import { apiService } from '../services/api';
 import type { Balance, BalanceTransaction, User, PaySalaryRequest, CalculateMonthRequest, CalculateMonthResult, BalanceSource } from '../types/api';
 import { PaymentType } from '../types/api';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
+import ExpensesV2Sections from '../components/ExpensesV2Sections';
 
 // Маппинг для строковых значений PaymentType из API
 const paymentTypeLabels: Record<string, string> = {
   'BankTerminal': 'Банковский терминал',
   'Cash': 'Наличные',
   'Card': 'Карта',
+  'SettlementAccount': 'Расчётный счёт',
   '1': 'Банковский терминал',
   '2': 'Наличные',
   '3': 'Карта',
+  '4': 'Расчётный счёт',
 };
 
 const paymentTypeIcons: Record<string, any> = {
   'BankTerminal': Building,
   'Cash': Wallet,
   'Card': CreditCard,
+  'SettlementAccount': Landmark,
   '1': Building,
   '2': Wallet,
   '3': CreditCard,
+  '4': Landmark,
 };
 
 const paymentTypeColors: Record<string, string> = {
   'BankTerminal': 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
   'Cash': 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
   'Card': 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300',
+  'SettlementAccount': 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300',
   '1': 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300',
   '2': 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300',
   '3': 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300',
+  '4': 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300',
 };
 
 const paymentTypeCardColors: Record<string, string> = {
   'BankTerminal': 'border-l-4 border-blue-500 bg-gradient-to-r from-blue-50 to-white dark:from-blue-900/20 dark:to-gray-800',
   'Cash': 'border-l-4 border-green-500 bg-gradient-to-r from-green-50 to-white dark:from-green-900/20 dark:to-gray-800',
   'Card': 'border-l-4 border-purple-500 bg-gradient-to-r from-purple-50 to-white dark:from-purple-900/20 dark:to-gray-800',
+  'SettlementAccount': 'border-l-4 border-indigo-500 bg-gradient-to-r from-indigo-50 to-white dark:from-indigo-900/20 dark:to-gray-800',
   '1': 'border-l-4 border-blue-500 bg-gradient-to-r from-blue-50 to-white dark:from-blue-900/20 dark:to-gray-800',
   '2': 'border-l-4 border-green-500 bg-gradient-to-r from-green-50 to-white dark:from-green-900/20 dark:to-gray-800',
   '3': 'border-l-4 border-purple-500 bg-gradient-to-r from-purple-50 to-white dark:from-purple-900/20 dark:to-gray-800',
+  '4': 'border-l-4 border-indigo-500 bg-gradient-to-r from-indigo-50 to-white dark:from-indigo-900/20 dark:to-gray-800',
 };
 
 const paymentTypeIconBg: Record<string, string> = {
   'BankTerminal': 'bg-blue-500 text-white',
   'Cash': 'bg-green-500 text-white',
   'Card': 'bg-purple-500 text-white',
+  'SettlementAccount': 'bg-indigo-500 text-white',
   '1': 'bg-blue-500 text-white',
   '2': 'bg-green-500 text-white',
   '3': 'bg-purple-500 text-white',
+  '4': 'bg-indigo-500 text-white',
 };
 
 export default function Expenses() {
@@ -454,9 +465,9 @@ export default function Expenses() {
         <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Балансы по типам оплаты</h2>
         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">Текущее состояние счетов детейлинг-центра</p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {balancesLoading ? (
-          <div className="col-span-3 text-center py-8">
+          <div className="col-span-4 text-center py-8">
             <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
           </div>
         ) : (
@@ -469,15 +480,15 @@ export default function Expenses() {
                 className={`card ${paymentTypeCardColors[paymentTypeKey] || ''} hover:shadow-lg transition-shadow duration-200`}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    <div className={`p-4 rounded-xl shadow-md ${paymentTypeIconBg[paymentTypeKey] || 'bg-gray-500 text-white'}`}>
-                      <Icon className="h-7 w-7" />
+                  <div className="flex items-center space-x-3">
+                    <div className={`p-3 rounded-xl shadow-md ${paymentTypeIconBg[paymentTypeKey] || 'bg-gray-500 text-white'}`}>
+                      <Icon className="h-6 w-6" />
                     </div>
                     <div>
                       <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">
                         {paymentTypeLabels[paymentTypeKey] || 'Неизвестный тип'}
                       </p>
-                      <p className="text-3xl font-bold text-gray-900 dark:text-gray-100">
+                      <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
                         ₽{balance.amount.toLocaleString()}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
@@ -495,7 +506,7 @@ export default function Expenses() {
                           <Edit2 className="h-3 w-3" />
                         </button>
                       </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1">
                         {balance.updatedAt ? `Обновлено: ${format(new Date(balance.updatedAt), 'dd.MM.yyyy HH:mm', { locale: ru })}` : ''}
                       </p>
                     </div>
@@ -506,6 +517,9 @@ export default function Expenses() {
           })
         )}
       </div>
+
+      {/* V2 Sections: Settings, 4-way Profit Distribution, Consumables Fund, Trainings, Personal Expenses */}
+      <ExpensesV2Sections dateFrom={dateFrom} dateTo={dateTo} />
 
       {/* Transactions History */}
       <div className="card">
@@ -529,6 +543,7 @@ export default function Expenses() {
               <option value="Income">Доход</option>
               <option value="Expense">Расход</option>
               <option value="SalaryPayment">Зарплата</option>
+              <option value="TrainingIncome">Обучение</option>
             </select>
           </div>
           
@@ -548,6 +563,7 @@ export default function Expenses() {
               <option value="BankTerminal">Банковский терминал</option>
               <option value="Cash">Наличные</option>
               <option value="Card">Карта</option>
+              <option value="SettlementAccount">Расчётный счёт</option>
             </select>
           </div>
           
@@ -580,7 +596,43 @@ export default function Expenses() {
             <p className="text-gray-500 dark:text-gray-400">Нет транзакций за выбранный период</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div>
+            {/* Mobile cards */}
+            <div className="md:hidden space-y-2.5">
+              {paginatedTransactions.map((transaction) => (
+                <div key={transaction.id} className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${
+                      transaction.transactionType === 'Income'
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                        : transaction.transactionType === 'TrainingIncome'
+                        ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300'
+                        : transaction.transactionType === 'SalaryPayment'
+                        ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
+                        : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
+                    }`}>
+                      {transaction.transactionType === 'Income' ? 'Доход' :
+                       transaction.transactionType === 'TrainingIncome' ? 'Обучение' :
+                       transaction.transactionType === 'SalaryPayment' ? 'Зарплата' : 'Расход'}
+                    </span>
+                    <span className={`text-sm font-bold ${
+                      transaction.amount >= 0 ? 'text-green-600' : 'text-red-600'
+                    }`}>
+                      {transaction.amount >= 0 ? '+' : ''}₽{Math.abs(transaction.amount).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="text-gray-900 dark:text-gray-100 font-medium">
+                    {transaction.description || '-'}
+                  </div>
+                  <div className="flex items-center justify-between text-gray-500">
+                    <span>{paymentTypeLabels[String(transaction.paymentType)] || 'Неизвестно'}</span>
+                    <span>{transaction.createdAt ? format(new Date(transaction.createdAt), 'dd.MM.yyyy HH:mm', { locale: ru }) : '-'}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -614,11 +666,14 @@ export default function Expenses() {
                       <span className={`px-2 py-1 text-xs font-medium rounded-full ${
                         transaction.transactionType === 'Income' 
                           ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                          : transaction.transactionType === 'TrainingIncome'
+                          ? 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300'
                           : transaction.transactionType === 'SalaryPayment'
                           ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                           : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300'
                       }`}>
                         {transaction.transactionType === 'Income' ? 'Доход' : 
+                         transaction.transactionType === 'TrainingIncome' ? 'Обучение' :
                          transaction.transactionType === 'SalaryPayment' ? 'Зарплата' : 'Расход'}
                       </span>
                     </td>
@@ -646,6 +701,7 @@ export default function Expenses() {
                 ))}
               </tbody>
             </table>
+            </div>
             
             {/* Pagination */}
             {filteredTransactions.length > itemsPerPage && (
@@ -754,11 +810,10 @@ export default function Expenses() {
                     className="input w-full"
                   >
                     <option value="">Выберите способ оплаты</option>
-                    {Object.entries(paymentTypeLabels).map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
+                    <option value={PaymentType.Cash}>Наличные</option>
+                    <option value={PaymentType.BankTerminal}>Банковский терминал</option>
+                    <option value={PaymentType.Card}>Карта</option>
+                    <option value={PaymentType.SettlementAccount}>Расчётный счёт</option>
                   </select>
                 </div>
 
@@ -991,7 +1046,8 @@ export default function Expenses() {
                             return balanceType === sourceType || 
                                    (balanceType === 'BankTerminal' && sourceType === '1') ||
                                    (balanceType === 'Cash' && sourceType === '2') ||
-                                   (balanceType === 'Card' && sourceType === '3');
+                                   (balanceType === 'Card' && sourceType === '3') ||
+                                   (balanceType === 'SettlementAccount' && sourceType === '4');
                           });
                           const availableAmount = balance?.amount || 0;
                           
@@ -1013,7 +1069,8 @@ export default function Expenses() {
                                       return balanceType === value || 
                                              (balanceType === 'BankTerminal' && value === '1') ||
                                              (balanceType === 'Cash' && value === '2') ||
-                                             (balanceType === 'Card' && value === '3');
+                                             (balanceType === 'Card' && value === '3') ||
+                                             (balanceType === 'SettlementAccount' && value === '4');
                                     });
                                     return (
                                       <option key={value} value={value}>

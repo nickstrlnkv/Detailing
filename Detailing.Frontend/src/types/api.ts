@@ -114,12 +114,26 @@ export interface Service {
   id: number;
   name: string;
   basePrice: number;
+  defaultWorkerPercent?: number | null;
+  defaultConsumablesPercent?: number | null;
+  partnerSplitMode?: string;
+  p1Percent?: number | null;
+  p2Percent?: number | null;
+  p3Percent?: number | null;
+  reservePercent?: number | null;
   createdAt: string;
 }
 
 export interface CreateServiceRequest {
   name: string;
   basePrice: number;
+  defaultWorkerPercent?: number | null;
+  defaultConsumablesPercent?: number | null;
+  partnerSplitMode?: string;
+  p1Percent?: number | null;
+  p2Percent?: number | null;
+  p3Percent?: number | null;
+  reservePercent?: number | null;
 }
 
 export interface UpdateServiceRequest extends Partial<CreateServiceRequest> {
@@ -129,6 +143,7 @@ export interface UpdateServiceRequest extends Partial<CreateServiceRequest> {
 // Order Types
 export interface OrderWorker {
   id: number;
+  orderServiceId?: number | null;
   userId: number;
   username: string;
   name?: string;
@@ -143,6 +158,21 @@ export interface OrderServiceDetail {
   serviceId: number;
   serviceName: string;
   customPrice: number;
+  consumablesPercent: number;
+  consumablesCost: number;
+  isManualConsumables: boolean;
+  acquiringFeeAmount: number;
+  totalWorkerPercent: number;
+  workerSplitMode: string;
+  p1Percent: number;
+  p2Percent: number;
+  p3Percent: number;
+  reservePercent: number;
+  p1Amount: number;
+  p2Amount: number;
+  p3Amount: number;
+  reserveAmount: number;
+  workers: OrderWorker[];
 }
 
 export interface OrderInventoryUsageDetail {
@@ -170,6 +200,11 @@ export interface Order {
   totalCost: number;
   profit: number;
   workerSalary: number;
+  consumablesTotal: number;
+  reserveTotal: number;
+  partner1Total: number;
+  partner2Total: number;
+  partner3Total: number;
   paymentType?: string;
   acquiringFee?: number;
   overheadAmount?: number;
@@ -180,6 +215,29 @@ export interface Order {
   inventoryUsages: OrderInventoryUsageDetail[];
   client?: Client;
   vehicle?: ClientVehicle;
+}
+
+export interface OrderServiceWorkerInput {
+  userId: number;
+  commissionPercent?: number;
+  paymentType?: string;
+  fixedAmount?: number;
+}
+
+export interface OrderServiceInput {
+  orderServiceId?: number;
+  serviceId: number;
+  customPrice?: number;
+  consumablesPercent?: number;
+  consumablesCost?: number;
+  isManualConsumables?: boolean;
+  totalWorkerPercent?: number;
+  workerSplitMode?: 'Equal' | 'Manual';
+  workers?: OrderServiceWorkerInput[];
+  p1Percent?: number;
+  p2Percent?: number;
+  p3Percent?: number;
+  reservePercent?: number;
 }
 
 export enum OrderStatus {
@@ -341,7 +399,8 @@ export interface UpdateUserRequest {
 export enum PaymentType {
   BankTerminal = 1,
   Cash = 2,
-  Card = 3
+  Card = 3,
+  SettlementAccount = 4
 }
 
 export interface Balance {
@@ -400,4 +459,106 @@ export interface CalculateMonthResult {
   totalAmountPaid: number;
   payments: SalaryPaymentDetail[];
   balancesReset: boolean;
+}
+
+// System Settings
+export interface SystemSettings {
+  id: number;
+  defaultConsumablesPercent: number;
+  defaultWorkerPercent: number;
+  defaultReservePercent: number;
+  isPartnersConfigured: boolean;
+  updatedAt?: string;
+}
+
+export interface UpdateSystemSettingsRequest {
+  defaultConsumablesPercent: number;
+  defaultWorkerPercent: number;
+  defaultReservePercent: number;
+}
+
+// Partners
+export interface Partner {
+  id: number;
+  userId?: number | null;
+  username?: string | null;
+  displayName: string;
+  defaultSharePercent: number;
+  balance: number;
+  personalDebtBalance: number;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface PartnerSetupStatus {
+  isConfigured: boolean;
+  partners: Partner[];
+}
+
+export interface InitialPartnerItem {
+  sortOrder: number;
+  displayName: string;
+  username: string;
+  password: string;
+  defaultSharePercent: number;
+}
+
+export interface PartnerTransaction {
+  id: number;
+  partnerId: number;
+  partnerName: string;
+  orderId?: number | null;
+  orderServiceId?: number | null;
+  amount: number;
+  transactionType: string;
+  paymentType?: string | null;
+  description?: string | null;
+  createdAt?: string | null;
+}
+
+export interface PartnerPersonalExpense {
+  id: number;
+  partnerId: number;
+  partnerName: string;
+  amount: number;
+  description?: string | null;
+  expenseDate: string;
+  isReimbursed: boolean;
+  reimbursedAt?: string | null;
+  reimbursedPaymentType?: string | null;
+  createdAt?: string | null;
+}
+
+// Funds
+export interface FundAccount {
+  id: number;
+  code: string;
+  name: string;
+  balance: number;
+  updatedAt?: string | null;
+}
+
+export interface FundTransaction {
+  id: number;
+  fundId: number;
+  fundCode: string;
+  fundName: string;
+  amount: number;
+  transactionType: string;
+  category: string;
+  paymentType?: string | null;
+  orderId?: number | null;
+  description?: string | null;
+  createdAt?: string | null;
+}
+
+// Trainings
+export interface TrainingIncome {
+  id: number;
+  amount: number;
+  paymentType: string;
+  targetCategory: 'Rent' | 'Utilities' | 'Consumables';
+  description?: string | null;
+  trainingDate: string;
+  createdAt?: string | null;
 }

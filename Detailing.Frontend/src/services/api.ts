@@ -163,6 +163,11 @@ class ApiService {
     return response.data;
   }
 
+  async updateOrderDetails(id: number, data: any) {
+    const response = await this.api.put(`/order/${id}/details`, data);
+    return response.data;
+  }
+
   async addInventoryToOrder(id: number, data: any) {
     const response = await this.api.post(`/order/${id}/inventory`, data);
     return response.data;
@@ -329,6 +334,103 @@ class ApiService {
 
   async deleteNotification(notificationId: number) {
     const response = await this.api.delete(`/notification/${notificationId}`);
+    return response.data;
+  }
+
+  // System Settings API
+  async getSystemSettings() {
+    const response = await this.api.get('/settings');
+    return response.data;
+  }
+
+  async updateSystemSettings(data: { defaultConsumablesPercent: number; defaultWorkerPercent: number; defaultReservePercent: number }) {
+    const response = await this.api.put('/settings', data);
+    return response.data;
+  }
+
+  // Partners API
+  async getPartnerSetupStatus() {
+    const response = await this.api.get('/partners/setup-status');
+    return response.data;
+  }
+
+  async completeInitialPartnerSetup(partners: Array<{ sortOrder: number; displayName: string; username: string; password: string; defaultSharePercent: number }>) {
+    const response = await this.api.post('/partners/initial-setup', { partners });
+    return response.data;
+  }
+
+  async getPartners() {
+    const response = await this.api.get('/partners');
+    return response.data;
+  }
+
+  async updatePartner(id: number, data: { displayName: string; defaultSharePercent: number }) {
+    const response = await this.api.put(`/partners/${id}`, data);
+    return response.data;
+  }
+
+  async payoutPartner(id: number, data: { amount: number; paymentType: number; description?: string }) {
+    const response = await this.api.post(`/partners/${id}/payout`, data);
+    return response.data;
+  }
+
+  async getPartnerTransactions(partnerId?: number, from?: string, to?: string) {
+    const response = await this.api.get('/partners/transactions', {
+      params: { partnerId, from, to },
+    });
+    return response.data;
+  }
+
+  async getPersonalExpenses(partnerId?: number, onlyPending?: boolean) {
+    const response = await this.api.get('/partners/personal-expenses', {
+      params: { partnerId, onlyPending },
+    });
+    return response.data;
+  }
+
+  async addPersonalExpense(data: { partnerId: number; amount: number; description?: string; expenseDate?: string }) {
+    const response = await this.api.post('/partners/personal-expenses', data);
+    return response.data;
+  }
+
+  async reimbursePersonalExpense(id: number, data: { paymentType: number; description?: string }) {
+    const response = await this.api.post(`/partners/personal-expenses/${id}/reimburse`, data);
+    return response.data;
+  }
+
+  // Funds API
+  async getFunds() {
+    const response = await this.api.get('/funds');
+    return response.data;
+  }
+
+  async getFundTransactions(fundCode?: string, from?: string, to?: string) {
+    const response = await this.api.get('/funds/transactions', {
+      params: { fundCode, from, to },
+    });
+    return response.data;
+  }
+
+  async spendFromFund(data: { fundCode: string; amount: number; category: string; paymentType?: number; description?: string }) {
+    const response = await this.api.post('/funds/spend', data);
+    return response.data;
+  }
+
+  // Trainings API
+  async getTrainings(from?: string, to?: string) {
+    const response = await this.api.get('/trainings', {
+      params: { from, to },
+    });
+    return response.data;
+  }
+
+  async createTraining(data: { amount: number; paymentType: number; targetCategory: string; description?: string; trainingDate?: string }) {
+    const response = await this.api.post('/trainings', data);
+    return response.data;
+  }
+
+  async deleteTraining(id: number) {
+    const response = await this.api.delete(`/trainings/${id}`);
     return response.data;
   }
 }

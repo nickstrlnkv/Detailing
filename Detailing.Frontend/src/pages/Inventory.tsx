@@ -208,7 +208,43 @@ export default function Inventory() {
             <p className="text-gray-500 dark:text-gray-400">Товары не найдены</p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          {/* Mobile cards */}
+          <div className="md:hidden space-y-3">
+            {filteredItems.map((item) => (
+              <div key={item.id} className="p-3 border border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-900/30 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Package className="h-4 w-4 text-gray-400 shrink-0" />
+                    <span className="font-semibold text-gray-900 dark:text-gray-100">{item.name}</span>
+                  </div>
+                  <span className={`text-sm font-bold ${item.quantity < 10 ? 'text-orange-600' : 'text-gray-900 dark:text-gray-100'}`}>
+                    {item.quantity} {unitTypeLabels[item.unit] || item.unit}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-400">
+                  <span>Цена за ед.: <b>₽{item.costPrice.toLocaleString()}</b></span>
+                  <span>Всего: <b>₽{(item.quantity * item.costPrice).toLocaleString()}</b></span>
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                  <button
+                    onClick={() => handleEdit(item)}
+                    className="px-3 py-1.5 text-xs bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-primary-600 flex items-center gap-1"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" /> Изменить
+                  </button>
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="px-3 py-1.5 text-xs bg-red-50 dark:bg-red-900/20 rounded-lg text-red-600 flex items-center gap-1"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Удалить
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
               <thead className="bg-gray-50 dark:bg-gray-700">
                 <tr>
@@ -284,6 +320,7 @@ export default function Inventory() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
@@ -394,6 +431,7 @@ export default function Inventory() {
                       <option value="BankTerminal">Банковский терминал</option>
                       <option value="Cash">Наличные</option>
                       <option value="Card">Карта</option>
+                      <option value="SettlementAccount">Расчётный счёт</option>
                     </select>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
                       Если выбран тип оплаты, деньги будут автоматически списаны с соответствующего баланса
