@@ -50,6 +50,20 @@ public partial class DetailingDatabaseContext : DbContext
 
     public virtual DbSet<Notification> Notifications { get; set; }
 
+    public virtual DbSet<SystemSettings> SystemSettings { get; set; }
+
+    public virtual DbSet<Partner> Partners { get; set; }
+
+    public virtual DbSet<PartnerTransaction> PartnerTransactions { get; set; }
+
+    public virtual DbSet<FundAccount> FundAccounts { get; set; }
+
+    public virtual DbSet<FundTransaction> FundTransactions { get; set; }
+
+    public virtual DbSet<TrainingIncome> TrainingIncomes { get; set; }
+
+    public virtual DbSet<PartnerPersonalExpense> PartnerPersonalExpenses { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         if (!optionsBuilder.IsConfigured)
@@ -277,6 +291,61 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasColumnName("custom_price");
             entity.Property(e => e.OrderId).HasColumnName("order_id");
             entity.Property(e => e.ServiceId).HasColumnName("service_id");
+            entity.Property(e => e.ConsumablesPercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(20m)
+                .HasColumnName("consumables_percent");
+            entity.Property(e => e.ConsumablesCost)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("consumables_cost");
+            entity.Property(e => e.IsManualConsumables)
+                .HasDefaultValue(false)
+                .HasColumnName("is_manual_consumables");
+            entity.Property(e => e.AcquiringFeeAmount)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("acquiring_fee_amount");
+            entity.Property(e => e.TotalWorkerPercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(35m)
+                .HasColumnName("total_worker_percent");
+            entity.Property(e => e.WorkerSplitMode)
+                .HasMaxLength(20)
+                .HasDefaultValue("Equal")
+                .HasColumnName("worker_split_mode");
+            entity.Property(e => e.P1Percent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(30m)
+                .HasColumnName("p1_percent");
+            entity.Property(e => e.P2Percent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(30m)
+                .HasColumnName("p2_percent");
+            entity.Property(e => e.P3Percent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(30m)
+                .HasColumnName("p3_percent");
+            entity.Property(e => e.ReservePercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(10m)
+                .HasColumnName("reserve_percent");
+            entity.Property(e => e.P1Amount)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("p1_amount");
+            entity.Property(e => e.P2Amount)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("p2_amount");
+            entity.Property(e => e.P3Amount)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("p3_amount");
+            entity.Property(e => e.ReserveAmount)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("reserve_amount");
 
             entity.HasOne(d => d.Order).WithMany(p => p.Orderservices)
                 .HasForeignKey(d => d.OrderId)
@@ -295,6 +364,7 @@ public partial class DetailingDatabaseContext : DbContext
             entity.ToTable("orderworkers");
 
             entity.HasIndex(e => e.OrderId, "idx_orderworkers_order_id");
+            entity.HasIndex(e => e.OrderServiceId, "idx_orderworkers_order_service_id");
 
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CommissionPercent)
@@ -305,11 +375,17 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasDefaultValueSql("0")
                 .HasColumnName("earned_amount");
             entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.OrderServiceId).HasColumnName("order_service_id");
             entity.Property(e => e.UserId).HasColumnName("user_id");
 
             entity.HasOne(d => d.Order).WithMany(p => p.Orderworkers)
                 .HasForeignKey(d => d.OrderId)
                 .HasConstraintName("orderworkers_order_id_fkey");
+
+            entity.HasOne(d => d.OrderService).WithMany(p => p.OrderWorkers)
+                .HasForeignKey(d => d.OrderServiceId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("orderworkers_order_service_id_fkey");
 
             entity.HasOne(d => d.User).WithMany(p => p.Orderworkers)
                 .HasForeignKey(d => d.UserId)
@@ -327,6 +403,28 @@ public partial class DetailingDatabaseContext : DbContext
             entity.Property(e => e.BasePrice)
                 .HasPrecision(10, 2)
                 .HasColumnName("base_price");
+            entity.Property(e => e.DefaultWorkerPercent)
+                .HasPrecision(5, 2)
+                .HasColumnName("default_worker_percent");
+            entity.Property(e => e.DefaultConsumablesPercent)
+                .HasPrecision(5, 2)
+                .HasColumnName("default_consumables_percent");
+            entity.Property(e => e.PartnerSplitMode)
+                .HasMaxLength(20)
+                .HasDefaultValue("Equal30")
+                .HasColumnName("partner_split_mode");
+            entity.Property(e => e.P1Percent)
+                .HasPrecision(5, 2)
+                .HasColumnName("p1_percent");
+            entity.Property(e => e.P2Percent)
+                .HasPrecision(5, 2)
+                .HasColumnName("p2_percent");
+            entity.Property(e => e.P3Percent)
+                .HasPrecision(5, 2)
+                .HasColumnName("p3_percent");
+            entity.Property(e => e.ReservePercent)
+                .HasPrecision(5, 2)
+                .HasColumnName("reserve_percent");
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("now()")
                 .HasColumnType("timestamp without time zone")
@@ -528,6 +626,243 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasForeignKey(d => d.OrderId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("fk_notifications_order");
+        });
+
+        modelBuilder.Entity<SystemSettings>(entity =>
+        {
+            entity.ToTable("system_settings");
+            entity.HasKey(e => e.Id).HasName("system_settings_pkey");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.DefaultConsumablesPercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(20m)
+                .HasColumnName("default_consumables_percent");
+            entity.Property(e => e.DefaultWorkerPercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(35m)
+                .HasColumnName("default_worker_percent");
+            entity.Property(e => e.DefaultReservePercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(10m)
+                .HasColumnName("default_reserve_percent");
+            entity.Property(e => e.IsPartnersConfigured)
+                .HasDefaultValue(false)
+                .HasColumnName("is_partners_configured");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("updated_at");
+        });
+
+        modelBuilder.Entity<Partner>(entity =>
+        {
+            entity.ToTable("partners");
+            entity.HasKey(e => e.Id).HasName("partners_pkey");
+
+            entity.HasIndex(e => e.UserId, "idx_partners_user_id");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.DisplayName)
+                .HasMaxLength(100)
+                .HasColumnName("display_name");
+            entity.Property(e => e.DefaultSharePercent)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(30m)
+                .HasColumnName("default_share_percent");
+            entity.Property(e => e.Balance)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("balance");
+            entity.Property(e => e.PersonalDebtBalance)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("personal_debt_balance");
+            entity.Property(e => e.SortOrder)
+                .HasDefaultValue(1)
+                .HasColumnName("sort_order");
+            entity.Property(e => e.IsActive)
+                .HasDefaultValue(true)
+                .HasColumnName("is_active");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.User).WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_partners_user");
+        });
+
+        modelBuilder.Entity<PartnerTransaction>(entity =>
+        {
+            entity.ToTable("partner_transactions");
+            entity.HasKey(e => e.Id).HasName("partner_transactions_pkey");
+
+            entity.HasIndex(e => e.PartnerId, "idx_partner_transactions_partner_id");
+            entity.HasIndex(e => e.OrderId, "idx_partner_transactions_order_id");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.PartnerId).HasColumnName("partner_id");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.OrderServiceId).HasColumnName("order_service_id");
+            entity.Property(e => e.Amount)
+                .HasPrecision(12, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.TransactionType)
+                .HasMaxLength(50)
+                .HasColumnName("transaction_type");
+            entity.Property(e => e.PaymentType)
+                .HasMaxLength(50)
+                .HasColumnName("payment_type");
+            entity.Property(e => e.Description).HasColumnName("description");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.Partner).WithMany(p => p.PartnerTransactions)
+                .HasForeignKey(d => d.PartnerId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_partner_transactions_partner");
+
+            entity.HasOne(d => d.Order).WithMany()
+                .HasForeignKey(d => d.OrderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_partner_transactions_order");
+
+            entity.HasOne(d => d.OrderService).WithMany()
+                .HasForeignKey(d => d.OrderServiceId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_partner_transactions_order_service");
+        });
+
+        modelBuilder.Entity<FundAccount>(entity =>
+        {
+            entity.ToTable("fund_accounts");
+            entity.HasKey(e => e.Id).HasName("fund_accounts_pkey");
+
+            entity.HasIndex(e => e.Code, "fund_accounts_code_key").IsUnique();
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Code)
+                .HasMaxLength(50)
+                .HasColumnName("code");
+            entity.Property(e => e.Name)
+                .HasMaxLength(150)
+                .HasColumnName("name");
+            entity.Property(e => e.Balance)
+                .HasPrecision(12, 2)
+                .HasDefaultValue(0m)
+                .HasColumnName("balance");
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("updated_at");
+        });
+
+        modelBuilder.Entity<FundTransaction>(entity =>
+        {
+            entity.ToTable("fund_transactions");
+            entity.HasKey(e => e.Id).HasName("fund_transactions_pkey");
+
+            entity.HasIndex(e => e.FundId, "idx_fund_transactions_fund_id");
+            entity.HasIndex(e => e.OrderId, "idx_fund_transactions_order_id");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.FundId).HasColumnName("fund_id");
+            entity.Property(e => e.Amount)
+                .HasPrecision(12, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.TransactionType)
+                .HasMaxLength(50)
+                .HasColumnName("transaction_type");
+            entity.Property(e => e.Category)
+                .HasMaxLength(50)
+                .HasColumnName("category");
+            entity.Property(e => e.PaymentType)
+                .HasMaxLength(50)
+                .HasColumnName("payment_type");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.Description).HasColumnName("description");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.Fund).WithMany(p => p.Transactions)
+                .HasForeignKey(d => d.FundId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_fund_transactions_fund");
+
+            entity.HasOne(d => d.Order).WithMany()
+                .HasForeignKey(d => d.OrderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("fk_fund_transactions_order");
+        });
+
+        modelBuilder.Entity<TrainingIncome>(entity =>
+        {
+            entity.ToTable("training_incomes");
+            entity.HasKey(e => e.Id).HasName("training_incomes_pkey");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.Amount)
+                .HasPrecision(12, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.PaymentType)
+                .HasMaxLength(50)
+                .HasDefaultValue("SettlementAccount")
+                .HasColumnName("payment_type");
+            entity.Property(e => e.TargetCategory)
+                .HasMaxLength(50)
+                .HasColumnName("target_category");
+            entity.Property(e => e.Description).HasColumnName("description");
+            entity.Property(e => e.TrainingDate)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("training_date");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("created_at");
+        });
+
+        modelBuilder.Entity<PartnerPersonalExpense>(entity =>
+        {
+            entity.ToTable("partner_personal_expenses");
+            entity.HasKey(e => e.Id).HasName("partner_personal_expenses_pkey");
+
+            entity.HasIndex(e => e.PartnerId, "idx_partner_personal_expenses_partner_id");
+
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.PartnerId).HasColumnName("partner_id");
+            entity.Property(e => e.Amount)
+                .HasPrecision(12, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.Description).HasColumnName("description");
+            entity.Property(e => e.ExpenseDate)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("expense_date");
+            entity.Property(e => e.IsReimbursed)
+                .HasDefaultValue(false)
+                .HasColumnName("is_reimbursed");
+            entity.Property(e => e.ReimbursedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("reimbursed_at");
+            entity.Property(e => e.ReimbursedPaymentType)
+                .HasMaxLength(50)
+                .HasColumnName("reimbursed_payment_type");
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("timestamp without time zone")
+                .HasDefaultValueSql("NOW()")
+                .HasColumnName("created_at");
+
+            entity.HasOne(d => d.Partner).WithMany(p => p.PersonalExpenses)
+                .HasForeignKey(d => d.PartnerId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("fk_partner_personal_expenses_partner");
         });
 
         OnModelCreatingPartial(modelBuilder);

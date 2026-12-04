@@ -9,6 +9,8 @@ public partial class OrderWorker
 
     public int OrderId { get; set; }
 
+    public int? OrderServiceId { get; set; }
+
     public int UserId { get; set; }
 
     public decimal? CommissionPercent { get; set; }
@@ -22,6 +24,8 @@ public partial class OrderWorker
     public decimal? FixedAmount { get; set; }
 
     public virtual Order Order { get; set; } = null!;
+
+    public virtual OrderService? OrderService { get; set; }
 
     public virtual User User { get; set; } = null!;
 }

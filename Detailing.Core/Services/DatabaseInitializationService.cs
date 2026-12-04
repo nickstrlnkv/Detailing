@@ -68,6 +68,13 @@ public class DatabaseInitializationService
                     _logger.LogInformation("  - balance_transaction (транзакции)");
                     _logger.LogInformation("  - worker_ratings (оценки работников)");
                     _logger.LogInformation("  - notifications (уведомления)");
+                    _logger.LogInformation("  - system_settings (настройки системы)");
+                    _logger.LogInformation("  - partners (партнеры)");
+                    _logger.LogInformation("  - partner_transactions (транзакции партнеров)");
+                    _logger.LogInformation("  - fund_accounts (фонды)");
+                    _logger.LogInformation("  - fund_transactions (операции по фондам)");
+                    _logger.LogInformation("  - training_incomes (поступления за обучение)");
+                    _logger.LogInformation("  - partner_personal_expenses (личные траты партнеров)");
                     
                     // Инициализируем начальные данные
                     await InitializeDefaultDataAsync();
@@ -156,42 +163,87 @@ public class DatabaseInitializationService
     {
         try
         {
-            // Инициализируем записи баланса для разных типов оплаты
-            var balanceRecords = await _context.Balances.CountAsync();
-            
-            if (balanceRecords == 0)
-            {
-                _logger.LogInformation("Создание начальных записей баланса...");
-                
-                var balances = new[]
-                {
-                    new Balance
-                    {
-                        PaymentType = PaymentType.Cash.ToString(),
-                        Amount = 0,
-                        AcquiringFeePercent = 0,
-                        UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                    },
-                    new Balance
-                    {
-                        PaymentType = PaymentType.Card.ToString(),
-                        Amount = 0,
-                        AcquiringFeePercent = 2.5m,
-                        UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                    },
-                    new Balance
-                    {
-                        PaymentType = PaymentType.BankTerminal.ToString(),
-                        Amount = 0,
-                        AcquiringFeePercent = 0,
-                        UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                    }
-                };
+            var now = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
 
-                _context.Balances.AddRange(balances);
+            // Инициализируем недостающие записи баланса для всех типов оплаты (включая Расчётный счёт)
+            var defaultBalances = new[]
+            {
+                (Type: PaymentType.Cash.ToString(), Fee: 0m),
+                (Type: PaymentType.Card.ToString(), Fee: 2.5m),
+                (Type: PaymentType.BankTerminal.ToString(), Fee: 0m),
+                (Type: PaymentType.SettlementAccount.ToString(), Fee: 0m)
+            };
+
+            var existingTypes = await _context.Balances.Select(b => b.PaymentType).ToListAsync();
+            var missingBalances = defaultBalances
+                .Where(b => !existingTypes.Contains(b.Type))
+                .Select(b => new Balance
+                {
+                    PaymentType = b.Type,
+                    Amount = 0,
+                    AcquiringFeePercent = b.Fee,
+                    UpdatedAt = now
+                })
+                .ToList();
+
+            if (missingBalances.Count > 0)
+            {
+                _context.Balances.AddRange(missingBalances);
                 await _context.SaveChangesAsync();
-                
-                _logger.LogInformation("✓ Начальные записи баланса созданы (Cash, Card, BankTerminal)");
+                _logger.LogInformation("✓ Добавлены счета баланса: {Types}", string.Join(", ", missingBalances.Select(b => b.PaymentType)));
+            }
+
+            // Инициализируем системные настройки по умолчанию
+            if (!await _context.SystemSettings.AnyAsync())
+            {
+                _context.SystemSettings.Add(new SystemSettings
+                {
+                    DefaultConsumablesPercent = 20m,
+                    DefaultWorkerPercent = 35m,
+                    DefaultReservePercent = 10m,
+                    IsPartnersConfigured = false,
+                    UpdatedAt = now
+                });
+                await _context.SaveChangesAsync();
+                _logger.LogInformation("✓ Созданы настройки системы по умолчанию (20% / 35% / 10%)");
+            }
+
+            // Инициализируем целевые фонды
+            var existingFundCodes = await _context.FundAccounts.Select(f => f.Code).ToListAsync();
+            var defaultFunds = new[]
+            {
+                (Code: "Reserve", Name: "Кубышка (непредвиденные расходы)"),
+                (Code: "ConsumablesAndRent", Name: "Фонд расходников, аренды и коммуналки")
+            };
+
+            var missingFunds = defaultFunds
+                .Where(f => !existingFundCodes.Contains(f.Code))
+                .Select(f => new FundAccount
+                {
+                    Code = f.Code,
+                    Name = f.Name,
+                    Balance = 0m,
+                    UpdatedAt = now
+                })
+                .ToList();
+
+            if (missingFunds.Count > 0)
+            {
+                _context.FundAccounts.AddRange(missingFunds);
+                await _context.SaveChangesAsync();
+                _logger.LogInformation("✓ Созданы фонды: {Codes}", string.Join(", ", missingFunds.Select(f => f.Code)));
+            }
+
+            // Инициализируем 3 профилей партнёров (до первичной настройки)
+            if (!await _context.Partners.AnyAsync())
+            {
+                _context.Partners.AddRange(
+                    new Partner { DisplayName = "Партнёр 1", DefaultSharePercent = 30m, SortOrder = 1, IsActive = true, CreatedAt = now },
+                    new Partner { DisplayName = "Партнёр 2", DefaultSharePercent = 30m, SortOrder = 2, IsActive = true, CreatedAt = now },
+                    new Partner { DisplayName = "Партнёр 3", DefaultSharePercent = 30m, SortOrder = 3, IsActive = true, CreatedAt = now }
+                );
+                await _context.SaveChangesAsync();
+                _logger.LogInformation("✓ Созданы 3 стартовых профиля партнёров (30% / 30% / 30%)");
             }
         }
         catch (Exception ex)
@@ -354,20 +406,143 @@ public class DatabaseInitializationService
             }
             
             // Проверяем и добавляем колонку fixed_amount в таблицу orderworkers
-            var workerFixedAmountExists = await CheckColumnExistsAsync("orderworkers", "fixed_amount");
-            if (!workerFixedAmountExists)
-            {
-                _logger.LogInformation("Добавление колонки fixed_amount в таблицу orderworkers...");
-                await _context.Database.ExecuteSqlRawAsync(
-                    "ALTER TABLE orderworkers ADD COLUMN fixed_amount NUMERIC(10,2)");
-                _logger.LogInformation("✓ Колонка fixed_amount добавлена в orderworkers");
-            }
+            await EnsureColumnAsync("orderworkers", "fixed_amount", "NUMERIC(10,2)");
+            await EnsureColumnAsync("orderworkers", "order_service_id", "INTEGER REFERENCES orderservices(id) ON DELETE CASCADE");
+
+            // Новые колонки в таблице services
+            await EnsureColumnAsync("services", "default_worker_percent", "NUMERIC(5,2)");
+            await EnsureColumnAsync("services", "default_consumables_percent", "NUMERIC(5,2)");
+            await EnsureColumnAsync("services", "partner_split_mode", "VARCHAR(20) NOT NULL DEFAULT 'Equal30'");
+            await EnsureColumnAsync("services", "p1_percent", "NUMERIC(5,2)");
+            await EnsureColumnAsync("services", "p2_percent", "NUMERIC(5,2)");
+            await EnsureColumnAsync("services", "p3_percent", "NUMERIC(5,2)");
+            await EnsureColumnAsync("services", "reserve_percent", "NUMERIC(5,2)");
+
+            // Новые колонки в таблице orderservices
+            await EnsureColumnAsync("orderservices", "consumables_percent", "NUMERIC(5,2) NOT NULL DEFAULT 20");
+            await EnsureColumnAsync("orderservices", "consumables_cost", "NUMERIC(12,2) NOT NULL DEFAULT 0");
+            await EnsureColumnAsync("orderservices", "is_manual_consumables", "BOOLEAN NOT NULL DEFAULT FALSE");
+            await EnsureColumnAsync("orderservices", "acquiring_fee_amount", "NUMERIC(12,2) NOT NULL DEFAULT 0");
+            await EnsureColumnAsync("orderservices", "total_worker_percent", "NUMERIC(5,2) NOT NULL DEFAULT 35");
+            await EnsureColumnAsync("orderservices", "worker_split_mode", "VARCHAR(20) NOT NULL DEFAULT 'Equal'");
+            await EnsureColumnAsync("orderservices", "p1_percent", "NUMERIC(5,2) NOT NULL DEFAULT 30");
+            await EnsureColumnAsync("orderservices", "p2_percent", "NUMERIC(5,2) NOT NULL DEFAULT 30");
+            await EnsureColumnAsync("orderservices", "p3_percent", "NUMERIC(5,2) NOT NULL DEFAULT 30");
+            await EnsureColumnAsync("orderservices", "reserve_percent", "NUMERIC(5,2) NOT NULL DEFAULT 10");
+            await EnsureColumnAsync("orderservices", "p1_amount", "NUMERIC(12,2) NOT NULL DEFAULT 0");
+            await EnsureColumnAsync("orderservices", "p2_amount", "NUMERIC(12,2) NOT NULL DEFAULT 0");
+            await EnsureColumnAsync("orderservices", "p3_amount", "NUMERIC(12,2) NOT NULL DEFAULT 0");
+            await EnsureColumnAsync("orderservices", "reserve_amount", "NUMERIC(12,2) NOT NULL DEFAULT 0");
+
+            // Новые таблицы v2
+            await EnsureTableAsync("system_settings", @"
+                CREATE TABLE system_settings (
+                    id SERIAL PRIMARY KEY,
+                    default_consumables_percent NUMERIC(5,2) NOT NULL DEFAULT 20,
+                    default_worker_percent NUMERIC(5,2) NOT NULL DEFAULT 35,
+                    default_reserve_percent NUMERIC(5,2) NOT NULL DEFAULT 10,
+                    is_partners_configured BOOLEAN NOT NULL DEFAULT FALSE,
+                    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+                )");
+
+            await EnsureTableAsync("partners", @"
+                CREATE TABLE partners (
+                    id SERIAL PRIMARY KEY,
+                    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+                    display_name VARCHAR(100) NOT NULL,
+                    default_share_percent NUMERIC(5,2) NOT NULL DEFAULT 30,
+                    balance NUMERIC(12,2) NOT NULL DEFAULT 0,
+                    personal_debt_balance NUMERIC(12,2) NOT NULL DEFAULT 0,
+                    sort_order INTEGER NOT NULL DEFAULT 1,
+                    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+                )");
+
+            await EnsureTableAsync("partner_transactions", @"
+                CREATE TABLE partner_transactions (
+                    id SERIAL PRIMARY KEY,
+                    partner_id INTEGER NOT NULL REFERENCES partners(id) ON DELETE CASCADE,
+                    order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+                    order_service_id INTEGER REFERENCES orderservices(id) ON DELETE SET NULL,
+                    amount NUMERIC(12,2) NOT NULL,
+                    transaction_type VARCHAR(50) NOT NULL,
+                    payment_type VARCHAR(50),
+                    description TEXT,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+                )");
+
+            await EnsureTableAsync("fund_accounts", @"
+                CREATE TABLE fund_accounts (
+                    id SERIAL PRIMARY KEY,
+                    code VARCHAR(50) NOT NULL UNIQUE,
+                    name VARCHAR(150) NOT NULL,
+                    balance NUMERIC(12,2) NOT NULL DEFAULT 0,
+                    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+                )");
+
+            await EnsureTableAsync("fund_transactions", @"
+                CREATE TABLE fund_transactions (
+                    id SERIAL PRIMARY KEY,
+                    fund_id INTEGER NOT NULL REFERENCES fund_accounts(id) ON DELETE CASCADE,
+                    amount NUMERIC(12,2) NOT NULL,
+                    transaction_type VARCHAR(50) NOT NULL,
+                    category VARCHAR(50) NOT NULL,
+                    payment_type VARCHAR(50),
+                    order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL,
+                    description TEXT,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+                )");
+
+            await EnsureTableAsync("training_incomes", @"
+                CREATE TABLE training_incomes (
+                    id SERIAL PRIMARY KEY,
+                    amount NUMERIC(12,2) NOT NULL,
+                    payment_type VARCHAR(50) NOT NULL DEFAULT 'SettlementAccount',
+                    target_category VARCHAR(50) NOT NULL,
+                    description TEXT,
+                    training_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+                )");
+
+            await EnsureTableAsync("partner_personal_expenses", @"
+                CREATE TABLE partner_personal_expenses (
+                    id SERIAL PRIMARY KEY,
+                    partner_id INTEGER NOT NULL REFERENCES partners(id) ON DELETE CASCADE,
+                    amount NUMERIC(12,2) NOT NULL,
+                    description TEXT,
+                    expense_date TIMESTAMP WITHOUT TIME ZONE NOT NULL,
+                    is_reimbursed BOOLEAN NOT NULL DEFAULT FALSE,
+                    reimbursed_at TIMESTAMP WITHOUT TIME ZONE,
+                    reimbursed_payment_type VARCHAR(50),
+                    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
+                )");
             
             _logger.LogInformation("✓ Все миграции применены успешно");
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Ошибка при применении миграций (не критично)");
+        }
+    }
+
+    private async Task EnsureTableAsync(string tableName, string createSql)
+    {
+        if (!await CheckTableExistsAsync(tableName))
+        {
+            _logger.LogInformation("Создание таблицы {TableName}...", tableName);
+            await _context.Database.ExecuteSqlRawAsync(createSql);
+            _logger.LogInformation("✓ Таблица {TableName} создана", tableName);
+        }
+    }
+
+    private async Task EnsureColumnAsync(string tableName, string columnName, string columnDefinition)
+    {
+        if (!await CheckColumnExistsAsync(tableName, columnName))
+        {
+            _logger.LogInformation("Добавление колонки {ColumnName} в таблицу {TableName}...", columnName, tableName);
+            var sql = string.Concat("ALTER TABLE ", tableName, " ADD COLUMN ", columnName, " ", columnDefinition);
+            await _context.Database.ExecuteSqlRawAsync(sql);
+            _logger.LogInformation("✓ Колонка {ColumnName} добавлена в {TableName}", columnName, tableName);
         }
     }
     
