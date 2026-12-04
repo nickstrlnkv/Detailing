@@ -1,9 +1,9 @@
 using Detailing.Core.Data;
-using Detailing.Core.Interfaces;
-using Detailing.Core.DTOs.Order;
 using Detailing.Core.DTOs.Notification;
+using Detailing.Core.DTOs.Order;
 using Detailing.Core.Entities;
 using Detailing.Core.Enums;
+using Detailing.Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 namespace Detailing.Core.Services;
@@ -21,242 +21,102 @@ public class OrderService : IOrderService
 
     public async Task<IEnumerable<OrderDto>> GetAllAsync()
     {
-        return await _context.Orders
-            .Include(o => o.Client)
-            .Include(o => o.Vehicle)
-            .Include(o => o.Orderworkers)
-                .ThenInclude(ow => ow.User)
-            .Include(o => o.Orderservices)
-                .ThenInclude(os => os.Service)
-            .Include(o => o.Orderinventoryusages)
-                .ThenInclude(oiu => oiu.InventoryItem)
-            .Select(o => new OrderDto
-            {
-                Id = o.Id,
-                ClientId = o.ClientId,
-                ClientName = o.Client.Name,
-                ClientPhone = o.Client.PhoneNumber,
-                // Use vehicle data if vehicleId is set, otherwise fall back to client data
-                CarManufacturer = o.Vehicle != null ? o.Vehicle.CarManufacturer : o.Client.CarManufacturer,
-                CarModel = o.Vehicle != null ? o.Vehicle.CarModel : o.Client.CarModel,
-                CarColor = o.Vehicle != null ? o.Vehicle.CarColor : o.Client.CarColor,
-                VehicleRegistrationPlate = o.Vehicle != null ? o.Vehicle.VehicleRegistrationPlate : o.Client.VehicleRegistrationPlate,
-                Status = o.Status,
-                TotalAmount = o.TotalAmount ?? 0,
-                TotalCost = o.TotalCost ?? 0,
-                Profit = o.Profit ?? 0,
-                WorkerSalary = o.Orderworkers.Sum(ow => ow.EarnedAmount ?? 0),
-                PaymentType = o.PaymentType,
-                AcquiringFee = o.AcquiringFee,
-                OverheadAmount = o.OverheadAmount,
-                ManualConsumablesCost = o.ManualConsumablesCost,
-                OrderDate = o.OrderDate ?? DateTime.MinValue,
-                CompletedAt = o.CompletedAt,
-                Workers = o.Orderworkers.Select(ow => new OrderWorkerDto
-                {
-                    Id = ow.Id,
-                    UserId = ow.UserId,
-                    Username = ow.User.Username,
-                    Name = ow.User.Name,
-                    CommissionPercent = ow.CommissionPercent,
-                    EarnedAmount = ow.EarnedAmount
-                }).ToList(),
-                Services = o.Orderservices.Select(os => new OrderServiceDetailDto
-                {
-                    Id = os.Id,
-                    ServiceId = os.ServiceId,
-                    ServiceName = os.Service.Name,
-                    CustomPrice = os.CustomPrice
-                }).ToList(),
-                InventoryUsages = o.Orderinventoryusages.Select(oiu => new OrderInventoryUsageDetailDto
-                {
-                    Id = oiu.Id,
-                    InventoryItemId = oiu.InventoryItemId,
-                    InventoryItemName = oiu.InventoryItem.Name,
-                    QuantityUsed = oiu.QuantityUsed,
-                    Unit = oiu.InventoryItem.Unit.ToString(),
-                    CostPrice = oiu.InventoryItem.CostPrice
-                }).ToList()
-            })
+        var orders = await LoadFullOrdersQuery()
+            .OrderByDescending(o => o.OrderDate)
             .ToListAsync();
+
+        return orders.Select(MapToDto).ToList();
     }
 
     public async Task<OrderDto?> GetByIdAsync(int id)
     {
-        var order = await _context.Orders
-            .Include(o => o.Client)
-            .Include(o => o.Vehicle)
-            .Include(o => o.Orderworkers)
-                .ThenInclude(ow => ow.User)
-            .Include(o => o.Orderservices)
-                .ThenInclude(os => os.Service)
-            .Include(o => o.Orderinventoryusages)
-                .ThenInclude(oiu => oiu.InventoryItem)
+        var order = await LoadFullOrdersQuery()
             .FirstOrDefaultAsync(o => o.Id == id);
 
-        if (order == null) return null;
-
-        return new OrderDto
-        {
-            Id = order.Id,
-            ClientId = order.ClientId,
-            ClientName = order.Client.Name,
-            ClientPhone = order.Client.PhoneNumber,
-            // Use vehicle data if vehicleId is set, otherwise fall back to client data
-            CarManufacturer = order.Vehicle?.CarManufacturer ?? order.Client.CarManufacturer,
-            CarModel = order.Vehicle?.CarModel ?? order.Client.CarModel,
-            CarColor = order.Vehicle?.CarColor ?? order.Client.CarColor,
-            VehicleRegistrationPlate = order.Vehicle?.VehicleRegistrationPlate ?? order.Client.VehicleRegistrationPlate,
-            Status = order.Status,
-            TotalAmount = order.TotalAmount ?? 0,
-            TotalCost = order.TotalCost ?? 0,
-            Profit = order.Profit ?? 0,
-            WorkerSalary = order.Orderworkers.Sum(ow => ow.EarnedAmount ?? 0),
-            PaymentType = order.PaymentType,
-            AcquiringFee = order.AcquiringFee,
-            OverheadAmount = order.OverheadAmount,
-            ManualConsumablesCost = order.ManualConsumablesCost,
-            OrderDate = order.OrderDate ?? DateTime.MinValue,
-            Workers = order.Orderworkers.Select(ow => new OrderWorkerDto
-            {
-                Id = ow.Id,
-                UserId = ow.UserId,
-                Username = ow.User.Username,
-                Name = ow.User.Name,
-                CommissionPercent = ow.CommissionPercent,
-                EarnedAmount = ow.EarnedAmount,
-                PaymentType = ow.PaymentType,
-                FixedAmount = ow.FixedAmount
-            }).ToList(),
-            Services = order.Orderservices.Select(os => new OrderServiceDetailDto
-            {
-                Id = os.Id,
-                ServiceId = os.ServiceId,
-                ServiceName = os.Service.Name,
-                CustomPrice = os.CustomPrice
-            }).ToList(),
-            InventoryUsages = order.Orderinventoryusages.Select(oiu => new OrderInventoryUsageDetailDto
-            {
-                Id = oiu.Id,
-                InventoryItemId = oiu.InventoryItemId,
-                InventoryItemName = oiu.InventoryItem.Name,
-                QuantityUsed = oiu.QuantityUsed,
-                Unit = oiu.InventoryItem.Unit.ToString(),
-                CostPrice = oiu.InventoryItem.CostPrice
-            }).ToList()
-        };
+        return order == null ? null : MapToDto(order);
     }
 
     public async Task<OrderDto> CreateAsync(CreateOrderDto dto)
     {
+        var settings = await GetOrCreateSettingsAsync();
+        var partners = await _context.Partners.OrderBy(p => p.SortOrder).ToListAsync();
+        var now = TransactionHelper.UtcNowUnspecified();
+
         var order = new Order
         {
             ClientId = dto.ClientId,
             VehicleId = dto.VehicleId,
             Status = OrderStatus.Created,
-            OrderDate = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified),
+            OrderDate = now,
+            OverheadAmount = dto.OverheadAmount
         };
 
         _context.Orders.Add(order);
         await _context.SaveChangesAsync();
 
-        // Add services to the order
-        if (dto.Services != null && dto.Services.Any())
+        var notifiedWorkerIds = new HashSet<int>();
+
+        if (dto.Services != null && dto.Services.Count > 0)
         {
-            decimal totalAmount = 0;
             foreach (var serviceDto in dto.Services)
             {
                 var service = await _context.Services.FindAsync(serviceDto.ServiceId);
-                if (service != null)
+                if (service == null) continue;
+
+                var orderService = BuildOrderServiceEntity(order.Id, service, serviceDto, settings, partners);
+                _context.Orderservices.Add(orderService);
+                await _context.SaveChangesAsync();
+
+                if (serviceDto.Workers != null && serviceDto.Workers.Count > 0)
                 {
-                    var price = serviceDto.CustomPrice ?? service.BasePrice;
-                    var orderService = new Entities.OrderService
+                    foreach (var workerDto in serviceDto.Workers)
                     {
-                        OrderId = order.Id,
-                        ServiceId = serviceDto.ServiceId,
-                        CustomPrice = price
-                    };
-                    _context.Set<Entities.OrderService>().Add(orderService);
-                    totalAmount += price;
+                        var user = await _context.Users.FindAsync(workerDto.UserId);
+                        var orderWorker = new OrderWorker
+                        {
+                            OrderId = order.Id,
+                            OrderServiceId = orderService.Id,
+                            UserId = workerDto.UserId,
+                            PaymentType = workerDto.PaymentType ?? "Percent",
+                            CommissionPercent = workerDto.CommissionPercent ?? user?.CommissionPercent ?? 0m,
+                            FixedAmount = workerDto.FixedAmount
+                        };
+                        _context.Orderworkers.Add(orderWorker);
+                        notifiedWorkerIds.Add(workerDto.UserId);
+                    }
                 }
             }
-            
-            // Обновляем total_amount заказа (включая амортизацию)
-            order.TotalAmount = totalAmount + (dto.OverheadAmount ?? 0);
-            order.OverheadAmount = dto.OverheadAmount;
             await _context.SaveChangesAsync();
         }
 
-        // Add workers to the order if specified
-        if (dto.WorkerIds != null && dto.WorkerIds.Any())
+        // Обратная совместимость: если работники переданы общим списком без привязки к услугам
+        if (dto.WorkerIds != null && dto.WorkerIds.Count > 0 && notifiedWorkerIds.Count == 0)
         {
-            // Загружаем клиента и автомобиль для уведомления
-            var client = await _context.Clients.FindAsync(dto.ClientId);
-            var vehicle = dto.VehicleId.HasValue 
-                ? await _context.ClientVehicles.FindAsync(dto.VehicleId.Value) 
-                : null;
-            
             foreach (var workerId in dto.WorkerIds)
             {
-                // Получаем процент комиссии работника из его профиля
                 var user = await _context.Users.FindAsync(workerId);
                 var orderWorker = new OrderWorker
                 {
                     OrderId = order.Id,
                     UserId = workerId,
-                    CommissionPercent = user?.CommissionPercent ?? 0
+                    PaymentType = "Percent",
+                    CommissionPercent = user?.CommissionPercent ?? 0m
                 };
-                _context.Set<OrderWorker>().Add(orderWorker);
-                
-                // Создаем уведомление для работника
-                var carInfo = vehicle != null 
-                    ? $"{vehicle.CarManufacturer} {vehicle.CarModel}"
-                    : (client?.CarManufacturer != null && client?.CarModel != null
-                        ? $"{client.CarManufacturer} {client.CarModel}"
-                        : "автомобиль");
-                
-                var plateInfo = vehicle?.VehicleRegistrationPlate ?? client?.VehicleRegistrationPlate;
-                var carDescription = plateInfo != null ? $"{carInfo} ({plateInfo})" : carInfo;
-                
-                await _notificationService.CreateAsync(new CreateNotificationDto
-                {
-                    UserId = workerId,
-                    OrderId = order.Id,
-                    Title = "Новое назначение на заказ",
-                    Message = $"Вы назначены на работу с {carDescription}. Клиент: {client?.Name ?? "Неизвестен"}. Заказ #{order.Id}"
-                });
+                _context.Orderworkers.Add(orderWorker);
+                notifiedWorkerIds.Add(workerId);
             }
             await _context.SaveChangesAsync();
         }
 
-        // Reload order to get calculated values from database triggers
-        await _context.Entry(order).ReloadAsync();
-        await _context.Entry(order).Reference(o => o.Client).LoadAsync();
-        if (order.VehicleId.HasValue)
-        {
-            await _context.Entry(order).Reference(o => o.Vehicle).LoadAsync();
-        }
+        // Пересчитываем предварительные финансовые показатели заказа (без эквайринга, т.к. заказ ещё не оплачен)
+        var loadedOrder = await LoadFullOrdersQuery().FirstAsync(o => o.Id == order.Id);
+        OrderFinancialCalculator.RecalculateOrder(loadedOrder, 0m);
+        await _context.SaveChangesAsync();
 
-        return new OrderDto()
-        {
-            Id = order.Id,
-            ClientId = order.ClientId,
-            ClientName = order.Client.Name,
-            ClientPhone = order.Client.PhoneNumber,
-            // Use vehicle data if vehicleId is set, otherwise fall back to client data
-            CarManufacturer = order.Vehicle?.CarManufacturer ?? order.Client.CarManufacturer,
-            CarModel = order.Vehicle?.CarModel ?? order.Client.CarModel,
-            CarColor = order.Vehicle?.CarColor ?? order.Client.CarColor,
-            VehicleRegistrationPlate = order.Vehicle?.VehicleRegistrationPlate ?? order.Client.VehicleRegistrationPlate,
-            Status = order.Status,
-            TotalAmount = order.TotalAmount ?? 0,
-            TotalCost = order.TotalCost ?? 0,
-            Profit = order.Profit ?? 0,
-            PaymentType = order.PaymentType,
-            AcquiringFee = order.AcquiringFee,
-            OrderDate = order.OrderDate ?? DateTime.MinValue,
-            CompletedAt = order.CompletedAt,
-        };
+        // Уведомления назначенным работникам
+        await NotifyWorkersAsync(loadedOrder, notifiedWorkerIds);
+
+        return MapToDto(loadedOrder);
     }
 
     public async Task<bool> UpdateAsync(int id, UpdateOrderDto dto)
@@ -266,475 +126,723 @@ public class OrderService : IOrderService
 
         var oldStatus = order.Status;
         order.Status = dto.Status;
-        
-        // Проставляем дату выполнения при переходе в статус Done
+
         if (dto.Status == OrderStatus.Done && oldStatus != OrderStatus.Done)
         {
-            order.CompletedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
+            order.CompletedAt = TransactionHelper.UtcNowUnspecified();
         }
-        
-        await _context.SaveChangesAsync();
 
+        await _context.SaveChangesAsync();
         return true;
+    }
+
+    public async Task<bool> UpdateDetailsAsync(int orderId, UpdateOrderDetailsDto dto)
+    {
+        return await TransactionHelper.ExecuteInTransactionAsync(_context, async () =>
+        {
+            var order = await LoadFullOrdersQuery().FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order == null) return false;
+
+            bool isCompleted = order.Status == OrderStatus.Done;
+            if (isCompleted)
+            {
+                await ReverseOrderSettlementsAsync(order);
+            }
+
+            if (dto.OverheadAmount.HasValue)
+                order.OverheadAmount = dto.OverheadAmount.Value;
+
+            if (!string.IsNullOrWhiteSpace(dto.PaymentType))
+                order.PaymentType = dto.PaymentType;
+
+            var settings = await GetOrCreateSettingsAsync();
+            var partners = await _context.Partners.OrderBy(p => p.SortOrder).ToListAsync();
+
+            // Удаляем старые услуги и работников заказа, создаём актуальный состав
+            var existingWorkers = await _context.Orderworkers.Where(w => w.OrderId == orderId).ToListAsync();
+            _context.Orderworkers.RemoveRange(existingWorkers);
+
+            var existingServices = await _context.Orderservices.Where(s => s.OrderId == orderId).ToListAsync();
+            _context.Orderservices.RemoveRange(existingServices);
+            await _context.SaveChangesAsync();
+
+            foreach (var serviceDto in dto.Services)
+            {
+                var service = await _context.Services.FindAsync(serviceDto.ServiceId);
+                if (service == null) continue;
+
+                var orderService = BuildOrderServiceEntity(order.Id, service, serviceDto, settings, partners);
+                _context.Orderservices.Add(orderService);
+                await _context.SaveChangesAsync();
+
+                if (serviceDto.Workers != null && serviceDto.Workers.Count > 0)
+                {
+                    foreach (var workerDto in serviceDto.Workers)
+                    {
+                        var user = await _context.Users.FindAsync(workerDto.UserId);
+                        _context.Orderworkers.Add(new OrderWorker
+                        {
+                            OrderId = order.Id,
+                            OrderServiceId = orderService.Id,
+                            UserId = workerDto.UserId,
+                            PaymentType = workerDto.PaymentType ?? "Percent",
+                            CommissionPercent = workerDto.CommissionPercent ?? user?.CommissionPercent ?? 0m,
+                            FixedAmount = workerDto.FixedAmount
+                        });
+                    }
+                    await _context.SaveChangesAsync();
+                }
+            }
+
+            var reloaded = await LoadFullOrdersQuery().FirstAsync(o => o.Id == orderId);
+            decimal acquiringPercent = 0m;
+            Balance? balance = null;
+            if (!string.IsNullOrEmpty(reloaded.PaymentType))
+            {
+                balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == reloaded.PaymentType);
+                acquiringPercent = balance?.AcquiringFeePercent ?? 0m;
+            }
+
+            OrderFinancialCalculator.RecalculateOrder(reloaded, acquiringPercent);
+
+            if (isCompleted)
+            {
+                await ApplyOrderSettlementsAsync(reloaded, balance, acquiringPercent);
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
+        });
     }
 
     public async Task<bool> UpdateWorkersAsync(int orderId, UpdateOrderWorkersDto dto)
     {
-        var order = await _context.Orders.FindAsync(orderId);
-        if (order == null) return false;
-
-        // Проверяем, был ли заказ завершен (баланс начисляется только для завершенных заказов)
-        bool isOrderCompleted = order.Status == OrderStatus.Done;
-
-        // Удаляем существующих работников и возвращаем их заработок (только если заказ завершен)
-        var existingWorkers = await _context.Set<OrderWorker>()
-            .Where(ow => ow.OrderId == orderId)
-            .ToListAsync();
-        
-        // Возвращаем заработок работникам обратно (только если заказ завершен)
-        if (isOrderCompleted)
+        return await TransactionHelper.ExecuteInTransactionAsync(_context, async () =>
         {
-            foreach (var existingWorker in existingWorkers)
+            var order = await LoadFullOrdersQuery().FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order == null) return false;
+
+            bool isOrderCompleted = order.Status == OrderStatus.Done;
+            if (isOrderCompleted)
             {
-                if (existingWorker.EarnedAmount.HasValue && existingWorker.EarnedAmount > 0)
+                await ReverseOrderSettlementsAsync(order);
+            }
+
+            var existingWorkers = await _context.Orderworkers
+                .Where(ow => ow.OrderId == orderId)
+                .ToListAsync();
+            _context.Orderworkers.RemoveRange(existingWorkers);
+            await _context.SaveChangesAsync();
+
+            foreach (var workerDto in dto.Workers)
+            {
+                _context.Orderworkers.Add(new OrderWorker
                 {
-                    var user = await _context.Users.FindAsync(existingWorker.UserId);
-                    if (user != null)
-                    {
-                        user.Balance = (user.Balance ?? 0) - existingWorker.EarnedAmount.Value;
-                    }
-                }
+                    OrderId = orderId,
+                    UserId = workerDto.UserId,
+                    CommissionPercent = workerDto.CommissionPercent,
+                    PaymentType = workerDto.PaymentType ?? "Percent",
+                    FixedAmount = workerDto.FixedAmount
+                });
             }
-        }
-        
-        _context.Set<OrderWorker>().RemoveRange(existingWorkers);
+            await _context.SaveChangesAsync();
 
-        // Добавляем новых работников с указанными процентами
-        decimal totalCommissions = 0;
-        decimal acquiringFee = order.AcquiringFee ?? 0;
-        decimal totalCost = order.TotalCost ?? 0;
-        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee;
-        
-        foreach (var workerDto in dto.Workers)
-        {
-            var orderWorker = new OrderWorker
+            var reloaded = await LoadFullOrdersQuery().FirstAsync(o => o.Id == orderId);
+            Balance? balance = null;
+            decimal acquiringPercent = 0m;
+            if (!string.IsNullOrEmpty(reloaded.PaymentType))
             {
-                OrderId = orderId,
-                UserId = workerDto.UserId,
-                CommissionPercent = workerDto.CommissionPercent,
-                PaymentType = workerDto.PaymentType ?? "Percent",
-                FixedAmount = workerDto.FixedAmount
-            };
-            
-            // Рассчитываем заработок работника в зависимости от типа оплаты
-            var paymentType = workerDto.PaymentType ?? "Percent";
-            
-            if (paymentType == "Fixed" && workerDto.FixedAmount.HasValue && workerDto.FixedAmount > 0)
-            {
-                // Фиксированная сумма
-                orderWorker.EarnedAmount = workerDto.FixedAmount.Value;
-                totalCommissions += orderWorker.EarnedAmount.Value;
+                balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == reloaded.PaymentType);
+                acquiringPercent = balance?.AcquiringFeePercent ?? 0m;
             }
-            else if (workerDto.CommissionPercent.HasValue && workerDto.CommissionPercent > 0)
-            {
-                // Процент от валовой прибыли
-                orderWorker.EarnedAmount = grossProfit * (workerDto.CommissionPercent.Value / 100);
-                totalCommissions += orderWorker.EarnedAmount.Value;
-            }
-            
-            // Добавляем заработок к балансу работника (только если заказ завершен)
-            if (isOrderCompleted && orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
-            {
-                var user = await _context.Users.FindAsync(workerDto.UserId);
-                if (user != null)
-                {
-                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
-                }
-            }
-            
-            _context.Set<OrderWorker>().Add(orderWorker);
-        }
 
-        // Пересчитываем прибыль
-        order.Profit = grossProfit - totalCommissions;
+            OrderFinancialCalculator.RecalculateOrder(reloaded, acquiringPercent);
 
-        await _context.SaveChangesAsync();
-        return true;
+            if (isOrderCompleted)
+            {
+                await ApplyOrderSettlementsAsync(reloaded, balance, acquiringPercent);
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
+        });
     }
 
     public async Task<bool> DeleteAsync(int id)
     {
-        var order = await _context.Orders.FindAsync(id);
-        if (order == null) return false;
+        return await TransactionHelper.ExecuteInTransactionAsync(_context, async () =>
+        {
+            var order = await LoadFullOrdersQuery().FirstOrDefaultAsync(o => o.Id == id);
+            if (order == null) return false;
 
-        _context.Orders.Remove(order);
-        await _context.SaveChangesAsync();
+            if (order.Status == OrderStatus.Done)
+            {
+                await ReverseOrderSettlementsAsync(order);
+            }
 
-        return true;
+            _context.Orders.Remove(order);
+            await _context.SaveChangesAsync();
+            return true;
+        });
     }
 
     public async Task<bool> AddInventoryUsageAsync(int orderId, AddInventoryToOrderDto dto)
     {
-        var order = await _context.Orders.FindAsync(orderId);
-        if (order == null) return false;
-
-        // Запоминаем старый статус для проверки, был ли заказ уже оплачен
-        var wasAlreadyDone = order.Status == OrderStatus.Done;
-
-        // Получаем текущую стоимость расходников
-        decimal totalCost = order.TotalCost ?? 0;
-        
-        foreach (var usage in dto.InventoryUsages)
+        return await TransactionHelper.ExecuteInTransactionAsync(_context, async () =>
         {
-            var inventoryItem = await _context.InventoryItems.FindAsync(usage.InventoryItemId);
-            if (inventoryItem == null) continue;
+            var order = await LoadFullOrdersQuery().FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order == null) return false;
 
-            var orderInventoryUsage = new OrderInventoryUsage
+            bool wasAlreadyDone = order.Status == OrderStatus.Done;
+            bool shouldComplete = dto.ChangeStatusToDone ?? true;
+
+            if (wasAlreadyDone)
             {
-                OrderId = orderId,
-                InventoryItemId = usage.InventoryItemId,
-                QuantityUsed = usage.Quantity
-            };
-
-            _context.Set<OrderInventoryUsage>().Add(orderInventoryUsage);
-
-            // Рассчитываем стоимость расходников
-            totalCost += inventoryItem.CostPrice * usage.Quantity;
-
-            // Уменьшаем количество в инвентаре
-            inventoryItem.Quantity -= usage.Quantity;
-        }
-
-        // Добавляем ручную корректировку стоимости расходников
-        if (dto.ManualConsumablesCost.HasValue)
-        {
-            order.ManualConsumablesCost = dto.ManualConsumablesCost.Value;
-            totalCost += dto.ManualConsumablesCost.Value;
-        }
-
-        // Обновляем total_cost и статус заказа
-        order.TotalCost = totalCost;
-        
-        // Изменяем статус только если указано в параметре (по умолчанию true)
-        if (dto.ChangeStatusToDone ?? true)
-        {
-            order.Status = OrderStatus.Done;
-            order.CompletedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-        }
-        
-        order.PaymentType = dto.PaymentType;
-
-        // Получаем процент эквайринга для выбранного типа оплаты
-        var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == dto.PaymentType);
-        decimal acquiringFeePercent = balance?.AcquiringFeePercent ?? 0;
-        
-        // Рассчитываем комиссию эквайринга от суммы заказа
-        decimal acquiringFee = (order.TotalAmount ?? 0) * (acquiringFeePercent / 100);
-        order.AcquiringFee = acquiringFee;
-
-        // Рассчитываем комиссии работников на основе валовой прибыли
-        // Валовая прибыль = total_amount - total_cost - acquiring_fee
-        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee;
-        
-        // Загружаем работников заказа
-        var orderWorkers = await _context.Set<OrderWorker>()
-            .Where(ow => ow.OrderId == orderId)
-            .ToListAsync();
-
-        decimal totalCommissions = 0;
-        foreach (var orderWorker in orderWorkers)
-        {
-            // Сохраняем старую зарплату для корректировки баланса
-            var oldEarnedAmount = orderWorker.EarnedAmount ?? 0;
-            
-            // Определяем тип оплаты (по умолчанию процент)
-            var paymentType = orderWorker.PaymentType ?? "Percent";
-            
-            if (paymentType == "Fixed" && orderWorker.FixedAmount.HasValue && orderWorker.FixedAmount > 0)
-            {
-                // Фиксированная сумма
-                orderWorker.EarnedAmount = orderWorker.FixedAmount.Value;
-                totalCommissions += orderWorker.EarnedAmount.Value;
-            }
-            else if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
-            {
-                // Процент от валовой прибыли
-                orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
-                totalCommissions += orderWorker.EarnedAmount.Value;
+                await ReverseOrderSettlementsAsync(order);
             }
 
-            // Обновляем баланс работника ТОЛЬКО если заказ завершается впервые
-            // Если заказ уже был завершен или не завершается сейчас, баланс не трогаем
-            // (баланс будет обновлен через UpdateWorkersAsync при изменении работников)
-            if (!wasAlreadyDone && (dto.ChangeStatusToDone ?? true) && orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
+            foreach (var usage in dto.InventoryUsages)
             {
-                var user = await _context.Users.FindAsync(orderWorker.UserId);
-                if (user != null)
+                var inventoryItem = await _context.InventoryItems.FindAsync(usage.InventoryItemId);
+                if (inventoryItem == null) continue;
+
+                var orderInventoryUsage = new OrderInventoryUsage
                 {
-                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
-                }
-            }
-        }
-
-        // Чистая прибыль = валовая прибыль - комиссии работников
-        order.Profit = grossProfit - totalCommissions;
-
-        // Добавляем деньги на баланс выбранного типа оплаты (за вычетом комиссии эквайринга)
-        // ТОЛЬКО если заказ переходит в статус Done впервые (не был оплачен ранее)
-        if (balance != null && !wasAlreadyDone && (dto.ChangeStatusToDone ?? true))
-        {
-            decimal amountToAdd = (order.TotalAmount ?? 0) - acquiringFee;
-            balance.Amount += amountToAdd;
-            balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-
-            // Создаем транзакцию дохода
-            var incomeTransaction = new BalanceTransaction
-            {
-                BalanceId = balance.Id,
-                PaymentType = dto.PaymentType,
-                Amount = amountToAdd,
-                TransactionType = "Income",
-                Description = $"Оплата заказа #{orderId}. Эквайринг: {acquiringFeePercent}% (₽{acquiringFee:F2})",
-                OrderId = orderId,
-                CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-            };
-            _context.BalanceTransactions.Add(incomeTransaction);
-
-            // Создаем транзакцию расхода на расходники (если есть расходы)
-            if (totalCost > 0)
-            {
-                var expenseTransaction = new BalanceTransaction
-                {
-                    BalanceId = balance.Id,
-                    PaymentType = dto.PaymentType,
-                    Amount = -totalCost, // Отрицательное значение для расхода
-                    TransactionType = "Expense",
-                    Description = $"Расходники для заказа #{orderId}" + 
-                                  (dto.ManualConsumablesCost.HasValue ? $" (вкл. доп. ₽{dto.ManualConsumablesCost.Value:F2})" : ""),
                     OrderId = orderId,
-                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
+                    InventoryItemId = usage.InventoryItemId,
+                    QuantityUsed = usage.Quantity
                 };
-                _context.BalanceTransactions.Add(expenseTransaction);
+
+                _context.Orderinventoryusages.Add(orderInventoryUsage);
+                inventoryItem.Quantity -= usage.Quantity;
             }
-        }
 
-        // Сохраняем все изменения одной транзакцией (расходники, инвентарь, total_cost, status, profit, earned_amount, user balance, balance amount, transaction)
-        await _context.SaveChangesAsync();
+            if (dto.ManualConsumablesCost.HasValue)
+            {
+                order.ManualConsumablesCost = (order.ManualConsumablesCost ?? 0m) + dto.ManualConsumablesCost.Value;
+            }
 
-        return true;
+            if (shouldComplete)
+            {
+                order.Status = OrderStatus.Done;
+                order.CompletedAt ??= TransactionHelper.UtcNowUnspecified();
+            }
+
+            if (!string.IsNullOrWhiteSpace(dto.PaymentType))
+            {
+                order.PaymentType = dto.PaymentType;
+            }
+
+            await _context.SaveChangesAsync();
+
+            var reloaded = await LoadFullOrdersQuery().FirstAsync(o => o.Id == orderId);
+            Balance? balance = null;
+            decimal acquiringPercent = 0m;
+            if (!string.IsNullOrEmpty(reloaded.PaymentType))
+            {
+                balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == reloaded.PaymentType);
+                acquiringPercent = balance?.AcquiringFeePercent ?? 0m;
+            }
+
+            OrderFinancialCalculator.RecalculateOrder(reloaded, acquiringPercent);
+
+            if (shouldComplete || wasAlreadyDone)
+            {
+                await ApplyOrderSettlementsAsync(reloaded, balance, acquiringPercent);
+            }
+
+            await _context.SaveChangesAsync();
+            return true;
+        });
     }
 
     public async Task<bool> AddServicesToOrderAsync(int orderId, AddServicesToOrderDto dto)
     {
-        var order = await _context.Orders
-            .Include(o => o.Orderworkers)
-            .FirstOrDefaultAsync(o => o.Id == orderId);
-        
-        if (order == null) return false;
-
-        // Добавляем новые услуги
-        decimal additionalAmount = 0;
-        foreach (var serviceDto in dto.Services)
+        return await TransactionHelper.ExecuteInTransactionAsync(_context, async () =>
         {
-            var service = await _context.Services.FindAsync(serviceDto.ServiceId);
-            if (service != null)
+            var order = await LoadFullOrdersQuery().FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order == null) return false;
+
+            bool isCompleted = order.Status == OrderStatus.Done;
+            if (isCompleted)
             {
-                var price = serviceDto.CustomPrice ?? service.BasePrice;
-                var orderService = new Entities.OrderService
-                {
-                    OrderId = orderId,
-                    ServiceId = serviceDto.ServiceId,
-                    CustomPrice = price
-                };
-                _context.Set<Entities.OrderService>().Add(orderService);
-                additionalAmount += price;
+                await ReverseOrderSettlementsAsync(order);
             }
-        }
 
-        // Обновляем total_amount заказа
-        order.TotalAmount = (order.TotalAmount ?? 0) + additionalAmount;
+            var settings = await GetOrCreateSettingsAsync();
+            var partners = await _context.Partners.OrderBy(p => p.SortOrder).ToListAsync();
 
-        // Пересчитываем все финансовые показатели
-        decimal totalCost = order.TotalCost ?? 0;
-        decimal acquiringFee = order.AcquiringFee ?? 0;
-        
-        // Если есть тип оплаты, пересчитываем комиссию эквайринга
-        if (!string.IsNullOrEmpty(order.PaymentType))
-        {
-            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
-            decimal acquiringFeePercent = balance?.AcquiringFeePercent ?? 0;
-            acquiringFee = (order.TotalAmount ?? 0) * (acquiringFeePercent / 100);
-            order.AcquiringFee = acquiringFee;
-        }
-
-        // Валовая прибыль = total_amount - total_cost - acquiring_fee
-        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee;
-
-        // Пересчитываем зарплаты работников
-        var orderWorkers = await _context.Set<OrderWorker>()
-            .Where(ow => ow.OrderId == orderId)
-            .ToListAsync();
-
-        decimal totalCommissions = 0;
-        foreach (var orderWorker in orderWorkers)
-        {
-            // Возвращаем старую зарплату
-            if (orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
+            foreach (var serviceDto in dto.Services)
             {
-                var user = await _context.Users.FindAsync(orderWorker.UserId);
-                if (user != null)
+                var service = await _context.Services.FindAsync(serviceDto.ServiceId);
+                if (service == null) continue;
+
+                var orderService = BuildOrderServiceEntity(orderId, service, serviceDto, settings, partners);
+                _context.Orderservices.Add(orderService);
+                await _context.SaveChangesAsync();
+
+                if (serviceDto.Workers != null && serviceDto.Workers.Count > 0)
                 {
-                    user.Balance = (user.Balance ?? 0) - orderWorker.EarnedAmount.Value;
+                    foreach (var workerDto in serviceDto.Workers)
+                    {
+                        var user = await _context.Users.FindAsync(workerDto.UserId);
+                        _context.Orderworkers.Add(new OrderWorker
+                        {
+                            OrderId = orderId,
+                            OrderServiceId = orderService.Id,
+                            UserId = workerDto.UserId,
+                            PaymentType = workerDto.PaymentType ?? "Percent",
+                            CommissionPercent = workerDto.CommissionPercent ?? user?.CommissionPercent ?? 0m,
+                            FixedAmount = workerDto.FixedAmount
+                        });
+                    }
+                    await _context.SaveChangesAsync();
                 }
             }
 
-            // Рассчитываем новую зарплату
-            if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
+            var reloaded = await LoadFullOrdersQuery().FirstAsync(o => o.Id == orderId);
+            Balance? balance = null;
+            decimal acquiringPercent = 0m;
+            if (!string.IsNullOrEmpty(reloaded.PaymentType))
             {
-                orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
-                totalCommissions += orderWorker.EarnedAmount.Value;
-
-                // Добавляем новую зарплату к балансу работника
-                var user = await _context.Users.FindAsync(orderWorker.UserId);
-                if (user != null)
-                {
-                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
-                }
+                balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == reloaded.PaymentType);
+                acquiringPercent = balance?.AcquiringFeePercent ?? 0m;
             }
-        }
 
-        // Чистая прибыль = валовая прибыль - комиссии работников
-        order.Profit = grossProfit - totalCommissions;
+            OrderFinancialCalculator.RecalculateOrder(reloaded, acquiringPercent);
 
-        // Если заказ уже был оплачен, обновляем баланс
-        if (!string.IsNullOrEmpty(order.PaymentType) && order.Status == OrderStatus.Done)
-        {
-            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
-            if (balance != null)
+            if (isCompleted)
             {
-                // Добавляем разницу (новая сумма минус комиссия эквайринга)
-                decimal amountToAdd = additionalAmount - (additionalAmount * (balance.AcquiringFeePercent / 100));
-                balance.Amount += amountToAdd;
-                balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-
-                // Создаем транзакцию дохода
-                var transaction = new BalanceTransaction
-                {
-                    BalanceId = balance.Id,
-                    PaymentType = order.PaymentType,
-                    Amount = amountToAdd,
-                    TransactionType = "Income",
-                    Description = $"Добавление услуг к заказу #{orderId}",
-                    OrderId = orderId,
-                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                };
-                _context.BalanceTransactions.Add(transaction);
+                await ApplyOrderSettlementsAsync(reloaded, balance, acquiringPercent);
             }
-        }
 
-        await _context.SaveChangesAsync();
-        return true;
+            await _context.SaveChangesAsync();
+            return true;
+        });
     }
 
     public async Task<bool> RemoveServiceFromOrderAsync(int orderId, int orderServiceId)
     {
-        var order = await _context.Orders
-            .Include(o => o.Orderservices)
-            .Include(o => o.Orderworkers)
-            .FirstOrDefaultAsync(o => o.Id == orderId);
-
-        if (order == null)
-            return false;
-
-        var orderService = order.Orderservices.FirstOrDefault(os => os.Id == orderServiceId);
-        if (orderService == null)
-            return false;
-
-        // Сохраняем цену удаляемой услуги
-        decimal servicePrice = orderService.CustomPrice;
-
-        // Удаляем услугу
-        _context.Set<Entities.OrderService>().Remove(orderService);
-
-        // Обновляем общую сумму заказа
-        order.TotalAmount = (order.TotalAmount ?? 0) - servicePrice;
-
-        // Пересчитываем комиссию эквайринга
-        decimal acquiringFee = 0;
-        if (!string.IsNullOrEmpty(order.PaymentType))
+        return await TransactionHelper.ExecuteInTransactionAsync(_context, async () =>
         {
-            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
-            if (balance != null)
-            {
-                acquiringFee = (order.TotalAmount ?? 0) * (balance.AcquiringFeePercent / 100);
-            }
-        }
-        order.AcquiringFee = acquiringFee;
+            var order = await LoadFullOrdersQuery().FirstOrDefaultAsync(o => o.Id == orderId);
+            if (order == null) return false;
 
-        // Пересчитываем прибыль
-        decimal totalCost = order.TotalCost ?? 0;
-        decimal overheadAmount = order.OverheadAmount ?? 0;
-        decimal grossProfit = (order.TotalAmount ?? 0) - totalCost - acquiringFee - overheadAmount;
+            var orderService = order.Orderservices.FirstOrDefault(os => os.Id == orderServiceId);
+            if (orderService == null) return false;
 
-        // Пересчитываем зарплаты работников
-        decimal totalCommissions = 0;
-        foreach (var orderWorker in order.Orderworkers)
-        {
-            // Возвращаем старую зарплату
-            if (orderWorker.EarnedAmount.HasValue && orderWorker.EarnedAmount > 0)
+            bool isCompleted = order.Status == OrderStatus.Done;
+            if (isCompleted)
             {
-                var user = await _context.Users.FindAsync(orderWorker.UserId);
-                if (user != null)
-                {
-                    user.Balance = (user.Balance ?? 0) - orderWorker.EarnedAmount.Value;
-                }
+                await ReverseOrderSettlementsAsync(order);
             }
 
-            // Рассчитываем новую зарплату
-            if (orderWorker.CommissionPercent.HasValue && orderWorker.CommissionPercent > 0)
+            var attachedWorkers = order.Orderworkers.Where(w => w.OrderServiceId == orderServiceId).ToList();
+            _context.Orderworkers.RemoveRange(attachedWorkers);
+            _context.Orderservices.Remove(orderService);
+            await _context.SaveChangesAsync();
+
+            var reloaded = await LoadFullOrdersQuery().FirstAsync(o => o.Id == orderId);
+            Balance? balance = null;
+            decimal acquiringPercent = 0m;
+            if (!string.IsNullOrEmpty(reloaded.PaymentType))
             {
-                orderWorker.EarnedAmount = grossProfit * (orderWorker.CommissionPercent.Value / 100);
-                totalCommissions += orderWorker.EarnedAmount.Value;
-
-                // Добавляем новую зарплату к балансу работника
-                var user = await _context.Users.FindAsync(orderWorker.UserId);
-                if (user != null)
-                {
-                    user.Balance = (user.Balance ?? 0) + orderWorker.EarnedAmount.Value;
-                }
+                balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == reloaded.PaymentType);
+                acquiringPercent = balance?.AcquiringFeePercent ?? 0m;
             }
-        }
 
-        // Чистая прибыль = валовая прибыль - комиссии работников
-        order.Profit = grossProfit - totalCommissions;
+            OrderFinancialCalculator.RecalculateOrder(reloaded, acquiringPercent);
 
-        // Если заказ был оплачен, обновляем баланс
-        if (!string.IsNullOrEmpty(order.PaymentType) && order.Status == OrderStatus.Done)
-        {
-            var balance = await _context.Balances.FirstOrDefaultAsync(b => b.PaymentType == order.PaymentType);
-            if (balance != null)
+            if (isCompleted)
             {
-                // Вычитаем сумму услуги с учетом комиссии эквайринга
-                decimal amountToSubtract = servicePrice - (servicePrice * (balance.AcquiringFeePercent / 100));
-                balance.Amount -= amountToSubtract;
-                balance.UpdatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified);
-
-                // Создаем транзакцию расхода
-                var transaction = new BalanceTransaction
-                {
-                    BalanceId = balance.Id,
-                    PaymentType = order.PaymentType,
-                    Amount = -amountToSubtract,
-                    TransactionType = "Expense",
-                    Description = $"Удаление услуги из заказа #{orderId}",
-                    OrderId = orderId,
-                    CreatedAt = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Unspecified)
-                };
-                _context.BalanceTransactions.Add(transaction);
+                await ApplyOrderSettlementsAsync(reloaded, balance, acquiringPercent);
             }
-        }
 
-        await _context.SaveChangesAsync();
-        return true;
+            await _context.SaveChangesAsync();
+            return true;
+        });
     }
+
+    private IQueryable<Order> LoadFullOrdersQuery()
+    {
+        return _context.Orders
+            .Include(o => o.Client)
+            .Include(o => o.Vehicle)
+            .Include(o => o.Orderworkers)
+                .ThenInclude(ow => ow.User)
+            .Include(o => o.Orderservices)
+                .ThenInclude(os => os.Service)
+            .Include(o => o.Orderservices)
+                .ThenInclude(os => os.OrderWorkers)
+                    .ThenInclude(ow => ow.User)
+            .Include(o => o.Orderinventoryusages)
+                .ThenInclude(oiu => oiu.InventoryItem);
+    }
+
+    private async Task<SystemSettings> GetOrCreateSettingsAsync()
+    {
+        var settings = await _context.SystemSettings.FirstOrDefaultAsync();
+        if (settings != null) return settings;
+
+        settings = new SystemSettings
+        {
+            DefaultConsumablesPercent = 20m,
+            DefaultWorkerPercent = 35m,
+            DefaultReservePercent = 10m,
+            IsPartnersConfigured = false,
+            UpdatedAt = TransactionHelper.UtcNowUnspecified()
+        };
+        _context.SystemSettings.Add(settings);
+        await _context.SaveChangesAsync();
+        return settings;
+    }
+
+    private static Entities.OrderService BuildOrderServiceEntity(
+        int orderId,
+        Service service,
+        OrderServiceDto dto,
+        SystemSettings settings,
+        List<Partner> partners)
+    {
+        decimal price = dto.CustomPrice ?? service.BasePrice;
+        decimal consumablesPct = dto.ConsumablesPercent ?? service.DefaultConsumablesPercent ?? settings.DefaultConsumablesPercent;
+        decimal consumablesCost = dto.IsManualConsumables && dto.ConsumablesCost.HasValue
+            ? dto.ConsumablesCost.Value
+            : Math.Round(price * (consumablesPct / 100m), 2);
+
+        if (dto.IsManualConsumables && price > 0)
+        {
+            consumablesPct = Math.Round(consumablesCost / price * 100m, 2);
+        }
+
+        decimal totalWorkerPercent = dto.TotalWorkerPercent ?? service.DefaultWorkerPercent ?? settings.DefaultWorkerPercent;
+        string splitMode = string.IsNullOrWhiteSpace(dto.WorkerSplitMode) ? "Equal" : dto.WorkerSplitMode;
+
+        decimal p1Default = partners.FirstOrDefault(p => p.SortOrder == 1)?.DefaultSharePercent ?? 30m;
+        decimal p2Default = partners.FirstOrDefault(p => p.SortOrder == 2)?.DefaultSharePercent ?? 30m;
+        decimal p3Default = partners.FirstOrDefault(p => p.SortOrder == 3)?.DefaultSharePercent ?? 30m;
+        decimal reserveDefault = settings.DefaultReservePercent;
+
+        if (service.PartnerSplitMode == "Custom" &&
+            service.P1Percent.HasValue && service.P2Percent.HasValue &&
+            service.P3Percent.HasValue && service.ReservePercent.HasValue)
+        {
+            p1Default = service.P1Percent.Value;
+            p2Default = service.P2Percent.Value;
+            p3Default = service.P3Percent.Value;
+            reserveDefault = service.ReservePercent.Value;
+        }
+
+        decimal p1 = dto.P1Percent ?? p1Default;
+        decimal p2 = dto.P2Percent ?? p2Default;
+        decimal p3 = dto.P3Percent ?? p3Default;
+        decimal reserve = dto.ReservePercent ?? reserveDefault;
+
+        OrderFinancialCalculator.ValidatePartnerSplit(p1, p2, p3, reserve);
+
+        return new Entities.OrderService
+        {
+            OrderId = orderId,
+            ServiceId = service.Id,
+            CustomPrice = price,
+            ConsumablesPercent = consumablesPct,
+            ConsumablesCost = consumablesCost,
+            IsManualConsumables = dto.IsManualConsumables,
+            TotalWorkerPercent = totalWorkerPercent,
+            WorkerSplitMode = splitMode,
+            P1Percent = p1,
+            P2Percent = p2,
+            P3Percent = p3,
+            ReservePercent = reserve
+        };
+    }
+
+    private async Task ApplyOrderSettlementsAsync(Order order, Balance? balance, decimal acquiringFeePercent)
+    {
+        var now = TransactionHelper.UtcNowUnspecified();
+
+        // 1. Зачисление оплаты на реальный счёт (за вычетом эквайринга)
+        if (balance != null)
+        {
+            decimal acquiringFee = order.AcquiringFee ?? 0m;
+            decimal amountToAdd = (order.TotalAmount ?? 0m) - acquiringFee;
+            balance.Amount += amountToAdd;
+            balance.UpdatedAt = now;
+
+            _context.BalanceTransactions.Add(new BalanceTransaction
+            {
+                BalanceId = balance.Id,
+                PaymentType = balance.PaymentType,
+                Amount = amountToAdd,
+                TransactionType = "Income",
+                Description = $"Оплата заказа #{order.Id}. Эквайринг: {acquiringFeePercent}% (₽{acquiringFee:F2})",
+                OrderId = order.Id,
+                CreatedAt = now
+            });
+        }
+
+        // 2. Зачисление зарплат мастерам
+        foreach (var ow in order.Orderworkers)
+        {
+            if (ow.EarnedAmount.HasValue && ow.EarnedAmount.Value > 0)
+            {
+                var user = await _context.Users.FindAsync(ow.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0m) + ow.EarnedAmount.Value;
+                }
+            }
+        }
+
+        // 3. Распределение долей прибыли по 3 партнёрам
+        var partners = await _context.Partners.OrderBy(p => p.SortOrder).ToListAsync();
+        var p1 = partners.FirstOrDefault(p => p.SortOrder == 1);
+        var p2 = partners.FirstOrDefault(p => p.SortOrder == 2);
+        var p3 = partners.FirstOrDefault(p => p.SortOrder == 3);
+
+        decimal reserveTotal = 0m;
+        decimal consumablesTotal = 0m;
+
+        foreach (var os in order.Orderservices)
+        {
+            reserveTotal += os.ReserveAmount;
+            consumablesTotal += os.ConsumablesCost;
+
+            CreditPartner(p1, os.P1Amount, order.Id, os.Id, os.Service?.Name, now);
+            CreditPartner(p2, os.P2Amount, order.Id, os.Id, os.Service?.Name, now);
+            CreditPartner(p3, os.P3Amount, order.Id, os.Id, os.Service?.Name, now);
+        }
+
+        // 4. Зачисление в фонд «Кубышка» (10%)
+        if (reserveTotal > 0)
+        {
+            var reserveFund = await _context.FundAccounts.FirstOrDefaultAsync(f => f.Code == "Reserve");
+            if (reserveFund != null)
+            {
+                reserveFund.Balance += reserveTotal;
+                reserveFund.UpdatedAt = now;
+
+                _context.FundTransactions.Add(new FundTransaction
+                {
+                    FundId = reserveFund.Id,
+                    Amount = reserveTotal,
+                    TransactionType = "Income",
+                    Category = "Reserve",
+                    PaymentType = order.PaymentType,
+                    OrderId = order.Id,
+                    Description = $"Отчисление в кубышку по заказу #{order.Id}",
+                    CreatedAt = now
+                });
+            }
+        }
+
+        // 5. Зачисление удержанных расходников в «Фонд расходников и аренды»
+        if (consumablesTotal > 0)
+        {
+            var consumablesFund = await _context.FundAccounts.FirstOrDefaultAsync(f => f.Code == "ConsumablesAndRent");
+            if (consumablesFund != null)
+            {
+                consumablesFund.Balance += consumablesTotal;
+                consumablesFund.UpdatedAt = now;
+
+                _context.FundTransactions.Add(new FundTransaction
+                {
+                    FundId = consumablesFund.Id,
+                    Amount = consumablesTotal,
+                    TransactionType = "Income",
+                    Category = "Consumables",
+                    PaymentType = order.PaymentType,
+                    OrderId = order.Id,
+                    Description = $"Расходники по заказу #{order.Id}",
+                    CreatedAt = now
+                });
+            }
+        }
+    }
+
+    private void CreditPartner(Partner? partner, decimal amount, int orderId, int orderServiceId, string? serviceName, DateTime now)
+    {
+        if (partner == null || amount == 0m) return;
+
+        partner.Balance += amount;
+        _context.PartnerTransactions.Add(new PartnerTransaction
+        {
+            PartnerId = partner.Id,
+            OrderId = orderId,
+            OrderServiceId = orderServiceId,
+            Amount = amount,
+            TransactionType = "ProfitShare",
+            Description = $"Доля по заказу #{orderId}" + (!string.IsNullOrWhiteSpace(serviceName) ? $" ({serviceName})" : ""),
+            CreatedAt = now
+        });
+    }
+
+    private async Task ReverseOrderSettlementsAsync(Order order)
+    {
+        var now = TransactionHelper.UtcNowUnspecified();
+
+        // 1. Откат начислений мастерам
+        foreach (var ow in order.Orderworkers)
+        {
+            if (ow.EarnedAmount.HasValue && ow.EarnedAmount.Value > 0)
+            {
+                var user = await _context.Users.FindAsync(ow.UserId);
+                if (user != null)
+                {
+                    user.Balance = (user.Balance ?? 0m) - ow.EarnedAmount.Value;
+                }
+            }
+        }
+
+        // 2. Откат долей партнёров
+        var partnerTxs = await _context.PartnerTransactions
+            .Where(t => t.OrderId == order.Id && t.TransactionType == "ProfitShare")
+            .ToListAsync();
+
+        foreach (var pt in partnerTxs)
+        {
+            var partner = await _context.Partners.FindAsync(pt.PartnerId);
+            if (partner != null)
+            {
+                partner.Balance -= pt.Amount;
+            }
+        }
+        _context.PartnerTransactions.RemoveRange(partnerTxs);
+
+        // 3. Откат поступлений в фонды
+        var fundTxs = await _context.FundTransactions
+            .Where(t => t.OrderId == order.Id && t.TransactionType == "Income")
+            .ToListAsync();
+
+        foreach (var ft in fundTxs)
+        {
+            var fund = await _context.FundAccounts.FindAsync(ft.FundId);
+            if (fund != null)
+            {
+                fund.Balance -= ft.Amount;
+                fund.UpdatedAt = now;
+            }
+        }
+        _context.FundTransactions.RemoveRange(fundTxs);
+
+        // 4. Откат транзакций реального счёта (только Income — т.к. старые Expense не списывали реальный баланс)
+        var balanceTxs = await _context.BalanceTransactions
+            .Where(bt => bt.OrderId == order.Id)
+            .ToListAsync();
+
+        foreach (var bt in balanceTxs.Where(t => t.TransactionType == "Income"))
+        {
+            var balance = await _context.Balances.FindAsync(bt.BalanceId);
+            if (balance != null)
+            {
+                balance.Amount -= bt.Amount;
+                balance.UpdatedAt = now;
+            }
+        }
+        _context.BalanceTransactions.RemoveRange(balanceTxs);
+    }
+
+    private async Task NotifyWorkersAsync(Order order, HashSet<int> workerIds)
+    {
+        if (workerIds.Count == 0) return;
+
+        var carInfo = order.Vehicle != null
+            ? $"{order.Vehicle.CarManufacturer} {order.Vehicle.CarModel}"
+            : (order.Client?.CarManufacturer != null && order.Client?.CarModel != null
+                ? $"{order.Client.CarManufacturer} {order.Client.CarModel}"
+                : "автомобиль");
+
+        var plateInfo = order.Vehicle?.VehicleRegistrationPlate ?? order.Client?.VehicleRegistrationPlate;
+        var carDescription = plateInfo != null ? $"{carInfo} ({plateInfo})" : carInfo;
+
+        foreach (var workerId in workerIds)
+        {
+            await _notificationService.CreateAsync(new CreateNotificationDto
+            {
+                UserId = workerId,
+                OrderId = order.Id,
+                Title = "Новое назначение на заказ",
+                Message = $"Вы назначены на работу с {carDescription}. Клиент: {order.Client?.Name ?? "Неизвестен"}. Заказ #{order.Id}"
+            });
+        }
+    }
+
+    private static OrderDto MapToDto(Order o)
+    {
+        return new OrderDto
+        {
+            Id = o.Id,
+            ClientId = o.ClientId,
+            ClientName = o.Client?.Name ?? string.Empty,
+            ClientPhone = o.Client?.PhoneNumber,
+            CarManufacturer = o.Vehicle != null ? o.Vehicle.CarManufacturer : o.Client?.CarManufacturer,
+            CarModel = o.Vehicle != null ? o.Vehicle.CarModel : o.Client?.CarModel,
+            CarColor = o.Vehicle != null ? o.Vehicle.CarColor : o.Client?.CarColor,
+            VehicleRegistrationPlate = o.Vehicle != null ? o.Vehicle.VehicleRegistrationPlate : o.Client?.VehicleRegistrationPlate,
+            Status = o.Status,
+            TotalAmount = o.TotalAmount ?? 0m,
+            TotalCost = o.TotalCost ?? 0m,
+            Profit = o.Profit ?? 0m,
+            WorkerSalary = o.Orderworkers.Sum(ow => ow.EarnedAmount ?? 0m),
+            ConsumablesTotal = o.Orderservices.Sum(os => os.ConsumablesCost),
+            ReserveTotal = o.Orderservices.Sum(os => os.ReserveAmount),
+            Partner1Total = o.Orderservices.Sum(os => os.P1Amount),
+            Partner2Total = o.Orderservices.Sum(os => os.P2Amount),
+            Partner3Total = o.Orderservices.Sum(os => os.P3Amount),
+            PaymentType = o.PaymentType,
+            AcquiringFee = o.AcquiringFee,
+            OverheadAmount = o.OverheadAmount,
+            ManualConsumablesCost = o.ManualConsumablesCost,
+            OrderDate = o.OrderDate ?? DateTime.MinValue,
+            CompletedAt = o.CompletedAt,
+            Workers = o.Orderworkers.Select(MapWorkerDto).ToList(),
+            Services = o.Orderservices.Select(os => new OrderServiceDetailDto
+            {
+                Id = os.Id,
+                ServiceId = os.ServiceId,
+                ServiceName = os.Service?.Name ?? string.Empty,
+                CustomPrice = os.CustomPrice,
+                ConsumablesPercent = os.ConsumablesPercent,
+                ConsumablesCost = os.ConsumablesCost,
+                IsManualConsumables = os.IsManualConsumables,
+                AcquiringFeeAmount = os.AcquiringFeeAmount,
+                TotalWorkerPercent = os.TotalWorkerPercent,
+                WorkerSplitMode = os.WorkerSplitMode,
+                P1Percent = os.P1Percent,
+                P2Percent = os.P2Percent,
+                P3Percent = os.P3Percent,
+                ReservePercent = os.ReservePercent,
+                P1Amount = os.P1Amount,
+                P2Amount = os.P2Amount,
+                P3Amount = os.P3Amount,
+                ReserveAmount = os.ReserveAmount,
+                Workers = o.Orderworkers
+                    .Where(w => w.OrderServiceId == os.Id)
+                    .Select(MapWorkerDto)
+                    .ToList()
+            }).ToList(),
+            InventoryUsages = o.Orderinventoryusages.Select(oiu => new OrderInventoryUsageDetailDto
+            {
+                Id = oiu.Id,
+                InventoryItemId = oiu.InventoryItemId,
+                InventoryItemName = oiu.InventoryItem?.Name ?? string.Empty,
+                QuantityUsed = oiu.QuantityUsed,
+                Unit = oiu.InventoryItem?.Unit.ToString() ?? string.Empty,
+                CostPrice = oiu.InventoryItem?.CostPrice ?? 0m
+            }).ToList()
+        };
+    }
+
+    private static OrderWorkerDto MapWorkerDto(OrderWorker ow) => new()
+    {
+        Id = ow.Id,
+        OrderServiceId = ow.OrderServiceId,
+        UserId = ow.UserId,
+        Username = ow.User?.Username ?? string.Empty,
+        Name = ow.User?.Name,
+        CommissionPercent = ow.CommissionPercent,
+        EarnedAmount = ow.EarnedAmount,
+        PaymentType = ow.PaymentType,
+        FixedAmount = ow.FixedAmount
+    };
 }
