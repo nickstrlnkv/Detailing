@@ -1,10 +1,13 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
+# 
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Detailing.Api", "Detailing.Api\Detailing.Api.csproj", "{93139BD8-6D96-4D2C-ACC2-C5C8EBB29FB5}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Detailing.Core", "Detailing.Core\Detailing.Core.csproj", "{2FF040A0-80ED-4E39-9B8B-B022B09F9660}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Detailing.Infrastructure", "Detailing.Infrastructure\Detailing.Infrastructure.csproj", "{894E457B-C518-4838-B363-F72BE8823674}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Detailing.Api.Tests", "Detailing.Api.Tests\Detailing.Api.Tests.csproj", "{3451DD7A-C696-4F56-9146-11D261C4F0EC}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -24,5 +27,9 @@ Global
 		{894E457B-C518-4838-B363-F72BE8823674}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{894E457B-C518-4838-B363-F72BE8823674}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{894E457B-C518-4838-B363-F72BE8823674}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3451DD7A-C696-4F56-9146-11D261C4F0EC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3451DD7A-C696-4F56-9146-11D261C4F0EC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3451DD7A-C696-4F56-9146-11D261C4F0EC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3451DD7A-C696-4F56-9146-11D261C4F0EC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
