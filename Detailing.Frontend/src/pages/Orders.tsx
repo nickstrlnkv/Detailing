@@ -239,8 +239,11 @@ export default function Orders() {
       // После сохранения расходников, открываем модальное окно оценки
       const order = orders.find(o => o.id === selectedOrderId);
       if (order && order.workers && order.workers.length > 0) {
-        setOrderToRate(order);
-        setWorkerRatings(order.workers.map(w => ({ workerId: w.userId, rating: 0, comment: '' })));
+        const uniqueWorkers = Array.from(
+          new Map(order.workers.map(w => [w.userId, w])).values()
+        );
+        setOrderToRate({ ...order, workers: uniqueWorkers });
+        setWorkerRatings(uniqueWorkers.map(w => ({ workerId: w.userId, rating: 0, comment: '' })));
         setIsInventoryModalOpen(false);
         setIsRatingModalOpen(true);
       } else {
@@ -1299,8 +1302,8 @@ export default function Orders() {
                 </div>
 
                 {inventoryUsages.length === 0 ? (
-                  <div className="text-center py-8 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
-                    Расходники не добавлены. Прибыль будет равна сумме заказа.
+                  <div className="text-center py-8 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg px-4">
+                    Дополнительные списания со склада не выбраны (процент расходников по услугам учитывается автоматически).
                   </div>
                 ) : (
                   <div className="space-y-3">

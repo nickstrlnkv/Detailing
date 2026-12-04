@@ -46,6 +46,17 @@ export default function PartnerSetupModal({ isOpen, onClose, allowSkip = true }:
     }
   }, [setupStatus]);
 
+  useEffect(() => {
+    if (!isOpen || !allowSkip) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, allowSkip, onClose]);
+
   const reservePercent = settings?.defaultReservePercent ?? 10;
   const partnersSum = partners.reduce((sum, p) => sum + (Number(p.defaultSharePercent) || 0), 0);
   const totalWithReserve = partnersSum + reservePercent;

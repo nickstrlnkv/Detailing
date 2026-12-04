@@ -146,7 +146,7 @@ public class TrainingService : ITrainingService
                     BalanceId = balance.Id,
                     PaymentType = training.PaymentType,
                     Amount = -training.Amount,
-                    TransactionType = "Expense",
+                    TransactionType = "TrainingIncome",
                     Description = $"Отмена записи об обучении #{training.Id}",
                     CreatedAt = now
                 });

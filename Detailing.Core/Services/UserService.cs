@@ -170,33 +170,40 @@ public class UserService : IUserService
 
         var orderWorkers = await ordersQuery.ToListAsync();
 
+        var groupedOrders = orderWorkers
+            .GroupBy(ow => ow.OrderId)
+            .Select(g =>
+            {
+                var firstOrder = g.First().Order;
+                return new UserOrderDto
+                {
+                    OrderId = firstOrder.Id,
+                    ClientName = firstOrder.Client.Name,
+                    Status = firstOrder.Status.ToString(),
+                    CarInfo = firstOrder.Vehicle != null
+                        ? $"{firstOrder.Vehicle.CarManufacturer} {firstOrder.Vehicle.CarModel}"
+                        : (firstOrder.Client.CarManufacturer != null && firstOrder.Client.CarModel != null
+                            ? $"{firstOrder.Client.CarManufacturer} {firstOrder.Client.CarModel}"
+                            : null),
+                    VehicleRegistrationPlate = firstOrder.Vehicle?.VehicleRegistrationPlate
+                        ?? firstOrder.Client.VehicleRegistrationPlate,
+                    OrderDate = firstOrder.OrderDate ?? DateTime.MinValue,
+                    EarnedAmount = g.Sum(x => x.EarnedAmount ?? 0),
+                    Services = firstOrder.Orderservices.Select(os => os.Service.Name).ToList()
+                };
+            })
+            .OrderByDescending(o => o.OrderDate)
+            .ToList();
+
         return new UserProfileStatsDto
         {
             UserId = user.Id,
             Username = user.Username,
             Role = user.Role.ToString(),
             CommissionPercent = user.CommissionPercent,
-            TotalOrders = orderWorkers.Count,
-            TotalEarned = orderWorkers.Sum(ow => ow.EarnedAmount ?? 0),
-            Orders = orderWorkers
-                .OrderByDescending(ow => ow.Order.OrderDate)
-                .Select(ow => new UserOrderDto
-                {
-                    OrderId = ow.Order.Id,
-                    ClientName = ow.Order.Client.Name,
-                    Status = ow.Order.Status.ToString(),
-                    CarInfo = ow.Order.Vehicle != null 
-                        ? $"{ow.Order.Vehicle.CarManufacturer} {ow.Order.Vehicle.CarModel}"
-                        : (ow.Order.Client.CarManufacturer != null && ow.Order.Client.CarModel != null
-                            ? $"{ow.Order.Client.CarManufacturer} {ow.Order.Client.CarModel}"
-                            : null),
-                    VehicleRegistrationPlate = ow.Order.Vehicle?.VehicleRegistrationPlate 
-                        ?? ow.Order.Client.VehicleRegistrationPlate,
-                    OrderDate = ow.Order.OrderDate ?? DateTime.MinValue,
-                    EarnedAmount = ow.EarnedAmount ?? 0,
-                    Services = ow.Order.Orderservices.Select(os => os.Service.Name).ToList()
-                })
-                .ToList()
+            TotalOrders = groupedOrders.Count,
+            TotalEarned = groupedOrders.Sum(o => o.EarnedAmount),
+            Orders = groupedOrders
         };
     }
 }
