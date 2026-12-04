@@ -18,4 +18,17 @@
       <ProjectReference Include="..\Detailing.Infrastructure\Detailing.Infrastructure.csproj" />
     </ItemGroup>
 
+    <Target Name="BuildFrontend" BeforeTargets="ComputeFilesToPublish" Condition="'$(SkipFrontendBuild)' != 'true'">
+      <Exec Command="npm install" WorkingDirectory="..\Detailing.Frontend" />
+      <Exec Command="npm run build" WorkingDirectory="..\Detailing.Frontend" />
+
+      <ItemGroup>
+        <DistFiles Include="..\Detailing.Frontend\dist\**\*" />
+        <ResolvedFileToPublish Include="@(DistFiles)">
+          <RelativePath>wwwroot\%(DistFiles.RecursiveDir)%(DistFiles.Filename)%(DistFiles.Extension)</RelativePath>
+          <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        </ResolvedFileToPublish>
+      </ItemGroup>
+    </Target>
+
 </Project>

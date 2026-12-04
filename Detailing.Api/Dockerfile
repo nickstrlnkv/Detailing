@@ -15,7 +15,7 @@ RUN dotnet build "Detailing.Api.csproj" -c Release -o /app/build
 
 # Publish stage
 FROM build AS publish
-RUN dotnet publish "Detailing.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "Detailing.Api.csproj" -c Release -o /app/publish /p:UseAppHost=false /p:SkipFrontendBuild=true
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
