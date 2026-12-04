@@ -646,6 +646,9 @@ public partial class DetailingDatabaseContext : DbContext
                 .HasPrecision(5, 2)
                 .HasDefaultValue(10m)
                 .HasColumnName("default_reserve_percent");
+            entity.Property(e => e.IsActivated)
+                .HasDefaultValue(false)
+                .HasColumnName("is_activated");
             entity.Property(e => e.IsPartnersConfigured)
                 .HasDefaultValue(false)
                 .HasColumnName("is_partners_configured");

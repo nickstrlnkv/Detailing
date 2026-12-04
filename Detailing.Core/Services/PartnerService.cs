@@ -92,6 +92,9 @@ public class PartnerService : IPartnerService
                 var cleanUsername = input.Username.Trim();
                 var cleanName = input.DisplayName.Trim();
 
+                partner.DisplayName = cleanName;
+                partner.DefaultSharePercent = input.DefaultSharePercent;
+
                 if (partner.UserId.HasValue && partner.User != null)
                 {
                     if (!string.Equals(partner.User.Username, cleanUsername, StringComparison.OrdinalIgnoreCase))
@@ -133,9 +136,6 @@ public class PartnerService : IPartnerService
 
                     partner.UserId = user.Id;
                 }
-
-                partner.DisplayName = cleanName;
-                partner.DefaultSharePercent = input.DefaultSharePercent;
             }
 
             if (settings.Id == 0)

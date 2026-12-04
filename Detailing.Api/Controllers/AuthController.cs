@@ -3,6 +3,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Detailing.Api.Helpers;
 using Detailing.Core.DTOs.Auth;
 using Detailing.Core.Entities;
 using Detailing.Core.Data;
@@ -63,28 +64,7 @@ namespace Detailing.Api.Controllers;
         }
 
         [HttpGet("generate-jwt")]
-        public string GenerateJwtToken(User user)
-        {
-            var key = Encoding.UTF8.GetBytes(_config["JWT:Key"]);
-            var claims = new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.Username),
-                new Claim(ClaimTypes.Role, user.Role.ToString())
-            };
-
-            var creds = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256);
-
-            var token = new JwtSecurityToken(
-                _config["Jwt:Issuer"],
-                _config["Jwt:Audience"],
-                claims,
-                expires: DateTime.UtcNow.AddMinutes(double.Parse(_config["Jwt:ExpiresInMinutes"]!)),
-                signingCredentials: creds
-            );
-
-            return new JwtSecurityTokenHandler().WriteToken(token);
-        }
+        public string GenerateJwtToken(User user) => JwtTokenGenerator.Generate(user, _config);
 
 
     }

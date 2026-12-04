@@ -50,6 +50,7 @@ public class SystemSettingsService : ISystemSettingsService
             DefaultConsumablesPercent = 20m,
             DefaultWorkerPercent = 35m,
             DefaultReservePercent = 10m,
+            IsActivated = false,
             IsPartnersConfigured = false,
             UpdatedAt = TransactionHelper.UtcNowUnspecified()
         };
@@ -64,6 +65,7 @@ public class SystemSettingsService : ISystemSettingsService
         DefaultConsumablesPercent = s.DefaultConsumablesPercent,
         DefaultWorkerPercent = s.DefaultWorkerPercent,
         DefaultReservePercent = s.DefaultReservePercent,
+        IsActivated = s.IsActivated,
         IsPartnersConfigured = s.IsPartnersConfigured,
         UpdatedAt = s.UpdatedAt
     };

@@ -6,7 +6,9 @@ import { apiService } from './services/api';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginForm from './components/LoginForm';
+import InitialSetupScreen from './components/InitialSetupScreen';
 import PartnerSetupModal from './components/PartnerSetupModal';
+import type { AppSetupStatus } from './types/api';
 import Dashboard from './pages/Dashboard';
 import Reports from './pages/Reports';
 import Clients from './pages/Clients';
@@ -109,20 +111,42 @@ function AppContent() {
   );
 }
 
-function App() {
+function AppShell() {
   const { isAuthenticated, initializeAuth } = useAuthStore();
 
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
 
+  const { data: appSetupStatus, isLoading: setupLoading } = useQuery<AppSetupStatus>({
+    queryKey: ['appSetupStatus'],
+    queryFn: () => apiService.getAppSetupStatus(),
+    retry: 1,
+  });
+
+  if (setupLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-solid border-primary-600 border-r-transparent"></div>
+      </div>
+    );
+  }
+
+  if (appSetupStatus && (!appSetupStatus.isActivated || !appSetupStatus.isPartnersConfigured)) {
+    return <InitialSetupScreen initialStatus={appSetupStatus} />;
+  }
+
   if (!isAuthenticated) {
     return <LoginForm />;
   }
 
+  return <AppContent />;
+}
+
+function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <AppContent />
+      <AppShell />
     </QueryClientProvider>
   );
 }

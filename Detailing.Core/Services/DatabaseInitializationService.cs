@@ -45,9 +45,6 @@ public class DatabaseInitializationService
             {
                 _logger.LogInformation("Таблицы не найдены. Создание базы данных на основе Entity Framework моделей...");
                 
-                // Проверяем активацию перед созданием таблиц
-                _activationService.EnsureActivated();
-                
                 // Создаем таблицы на основе моделей Entity Framework
                 // EnsureCreatedAsync создает все таблицы, определенные в DbContext
                 var created = await _context.Database.EnsureCreatedAsync();
@@ -76,11 +73,9 @@ public class DatabaseInitializationService
                     _logger.LogInformation("  - training_incomes (поступления за обучение)");
                     _logger.LogInformation("  - partner_personal_expenses (личные траты партнеров)");
                     
-                    // Инициализируем начальные данные
+                    // Инициализируем начальные данные (счета, фонды, настройки, заготовки партнёров)
                     await InitializeDefaultDataAsync();
-                    
-                    // Создаем пользователя owner
-                    await CreateOwnerUserAsync();
+                    _logger.LogInformation("Система ожидает первоначальной настройки через веб-интерфейс (активация + 3 партнёра)");
                 }
                 else
                 {
@@ -96,9 +91,6 @@ public class DatabaseInitializationService
                 
                 // Проверяем и создаем начальные данные если их нет
                 await InitializeDefaultDataAsync();
-                
-                // Проверяем, есть ли пользователь owner
-                await CreateOwnerUserAsync();
             }
         }
         catch (Exception ex)
@@ -196,11 +188,13 @@ public class DatabaseInitializationService
             // Инициализируем системные настройки по умолчанию
             if (!await _context.SystemSettings.AnyAsync())
             {
+                var hasExistingOwner = await _context.Users.AnyAsync(u => u.Role == UserRole.Owner);
                 _context.SystemSettings.Add(new SystemSettings
                 {
                     DefaultConsumablesPercent = 20m,
                     DefaultWorkerPercent = 35m,
                     DefaultReservePercent = 10m,
+                    IsActivated = _activationService.IsActivated() || hasExistingOwner,
                     IsPartnersConfigured = false,
                     UpdatedAt = now
                 });
@@ -441,9 +435,11 @@ public class DatabaseInitializationService
                     default_consumables_percent NUMERIC(5,2) NOT NULL DEFAULT 20,
                     default_worker_percent NUMERIC(5,2) NOT NULL DEFAULT 35,
                     default_reserve_percent NUMERIC(5,2) NOT NULL DEFAULT 10,
+                    is_activated BOOLEAN NOT NULL DEFAULT FALSE,
                     is_partners_configured BOOLEAN NOT NULL DEFAULT FALSE,
                     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT NOW()
                 )");
+            await EnsureColumnAsync("system_settings", "is_activated", "BOOLEAN NOT NULL DEFAULT FALSE");
 
             await EnsureTableAsync("partners", @"
                 CREATE TABLE partners (

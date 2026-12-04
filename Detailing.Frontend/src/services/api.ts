@@ -337,6 +337,17 @@ class ApiService {
     return response.data;
   }
 
+  // First-time App Setup API (AllowAnonymous)
+  async getAppSetupStatus() {
+    const response = await this.api.get('/setup/status');
+    return response.data;
+  }
+
+  async completeAppSetup(data: any) {
+    const response = await this.api.post('/setup/complete', data);
+    return response.data;
+  }
+
   // System Settings API
   async getSystemSettings() {
     const response = await this.api.get('/settings');

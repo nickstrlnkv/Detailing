@@ -16,6 +16,9 @@ public partial class SystemSettings
     [Column("default_reserve_percent")]
     public decimal DefaultReservePercent { get; set; } = 10m;
 
+    [Column("is_activated")]
+    public bool IsActivated { get; set; }
+
     [Column("is_partners_configured")]
     public bool IsPartnersConfigured { get; set; }
 

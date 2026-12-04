@@ -26,6 +26,25 @@ public class InitialPartnerSetupDto
     public List<InitialPartnerItemDto> Partners { get; set; } = new();
 }
 
+public class AppSetupStatusDto
+{
+    public bool IsActivated { get; set; }
+    public bool IsPartnersConfigured { get; set; }
+    public decimal DefaultConsumablesPercent { get; set; }
+    public decimal DefaultWorkerPercent { get; set; }
+    public decimal DefaultReservePercent { get; set; }
+    public List<PartnerDto> Partners { get; set; } = new();
+}
+
+public class CompleteInitialAppSetupDto
+{
+    public string ActivationKey { get; set; } = string.Empty;
+    public decimal DefaultConsumablesPercent { get; set; } = 20m;
+    public decimal DefaultWorkerPercent { get; set; } = 35m;
+    public decimal DefaultReservePercent { get; set; } = 10m;
+    public List<InitialPartnerItemDto> Partners { get; set; } = new();
+}
+
 public class InitialPartnerItemDto
 {
     public int SortOrder { get; set; }

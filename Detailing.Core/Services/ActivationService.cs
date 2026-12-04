@@ -21,6 +21,29 @@ public class ActivationService
         return !string.IsNullOrWhiteSpace(envKey) ? envKey.Trim() : DEFAULT_ACTIVATION_KEY;
     }
 
+    public bool ValidateKey(string? inputKey)
+    {
+        if (string.IsNullOrWhiteSpace(inputKey)) return false;
+        return string.Equals(inputKey.Trim(), GetExpectedActivationKey(), StringComparison.Ordinal);
+    }
+
+    public bool ActivateWithKey(string? inputKey)
+    {
+        if (!ValidateKey(inputKey)) return false;
+
+        try
+        {
+            File.WriteAllText(ACTIVATION_FILE, GetExpectedActivationKey());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Не удалось сохранить файл активации, статус сохранится в БД");
+        }
+
+        _logger.LogInformation("Программа успешно активирована через веб-настройку");
+        return true;
+    }
+
     public bool IsActivated()
     {
         try
@@ -34,24 +57,6 @@ public class ActivationService
                 if (storedKey == expectedKey)
                 {
                     return true;
-                }
-            }
-
-            // Если переменная окружения установлена, автоматически активируем
-            var envKey = Environment.GetEnvironmentVariable(ENV_ACTIVATION_KEY);
-            if (!string.IsNullOrWhiteSpace(envKey))
-            {
-                _logger.LogInformation("Обнаружен ключ активации в переменных окружения");
-                try
-                {
-                    File.WriteAllText(ACTIVATION_FILE, expectedKey);
-                    _logger.LogInformation("Программа автоматически активирована через переменную окружения");
-                    return true;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Не удалось сохранить файл активации, но ключ валиден");
-                    return true; // Ключ валиден, даже если не удалось сохранить файл
                 }
             }
 

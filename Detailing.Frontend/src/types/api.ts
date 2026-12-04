@@ -503,6 +503,23 @@ export interface InitialPartnerItem {
   defaultSharePercent: number;
 }
 
+export interface AppSetupStatus {
+  isActivated: boolean;
+  isPartnersConfigured: boolean;
+  defaultConsumablesPercent: number;
+  defaultWorkerPercent: number;
+  defaultReservePercent: number;
+  partners: Partner[];
+}
+
+export interface CompleteInitialAppSetupRequest {
+  activationKey: string;
+  defaultConsumablesPercent: number;
+  defaultWorkerPercent: number;
+  defaultReservePercent: number;
+  partners: InitialPartnerItem[];
+}
+
 export interface PartnerTransaction {
   id: number;
   partnerId: number;
