@@ -37,7 +37,7 @@ services:
       - JWT__Issuer=DetailingApp
       - JWT__Audience=DetailingAppUsers
       - JWT__ExpiresInMinutes=60
-      - ACTIVATION_KEY=${ACTIVATION_KEY:-3C90L5H6MSC969NO72HRCR5T2DDMOI}
+      - ACTIVATION_KEY=${ACTIVATION_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

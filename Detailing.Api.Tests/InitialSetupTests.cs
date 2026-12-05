@@ -67,12 +67,21 @@ public class InitialSetupTests
     [Fact]
     public void ActivationService_ValidateKey_ChecksKeyStrictly()
     {
-        var activation = new ActivationService(NullLogger<ActivationService>.Instance);
+        var previousEnv = Environment.GetEnvironmentVariable("ACTIVATION_KEY");
+        try
+        {
+            Environment.SetEnvironmentVariable("ACTIVATION_KEY", "");
+            var activation = new ActivationService(NullLogger<ActivationService>.Instance);
 
-        Assert.True(activation.ValidateKey(DefaultKey));
-        Assert.False(activation.ValidateKey("INVALID-KEY"));
-        Assert.False(activation.ValidateKey(""));
-        Assert.False(activation.ValidateKey(null));
+            Assert.True(activation.ValidateKey(DefaultKey));
+            Assert.False(activation.ValidateKey("INVALID-KEY"));
+            Assert.False(activation.ValidateKey(""));
+            Assert.False(activation.ValidateKey(null));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ACTIVATION_KEY", previousEnv);
+        }
     }
 
     [Fact]
